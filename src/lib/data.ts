@@ -64,15 +64,21 @@ export async function deleteTransaction(id: string): Promise<void> {
 }
 
 export async function getSummary() {
-    const totalIncome = transactions.filter(t => t.type === 'income' && t.status === 'Paid').reduce((acc, t) => acc + t.amount, 0);
-    const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+    // Regular income and expenses
+    const totalIncome = transactions
+        .filter(t => t.type === 'income' && t.status === 'Paid')
+        .reduce((acc, t) => acc + t.amount, 0);
+
+    const totalExpenses = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((acc, t) => acc + t.amount, 0);
+
+    // Amounts related to loans but not for balance calculation
+    const totalLent = loans.reduce((acc, l) => acc + l.amount, 0)
+    const totalBorrowed = borrowed.reduce((acc, b) => acc + b.amount, 0);
+    
+    // Balance calculation includes all cash-flow transactions
     const balance = totalIncome - totalExpenses;
-    const totalLent = loans
-        .filter(l => l.status === 'Pending' || l.status === 'Partially Repaid')
-        .reduce((acc, l) => acc + l.amount - (l.repayments?.reduce((rep_acc, rep) => rep_acc + rep.amount, 0) || 0), 0);
-    const totalBorrowed = borrowed
-        .filter(b => b.status === 'Pending')
-        .reduce((acc, b) => acc + b.amount, 0);
 
     return { totalIncome, totalExpenses, balance, totalLent, totalBorrowed };
 }
