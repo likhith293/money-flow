@@ -100,7 +100,7 @@ export default function LentTable({ loans }: LentTableProps) {
                     open={openCollapsibles[loan.name] || false} 
                     onOpenChange={(open) => handleCollapsibleOpenChange(loan.name, open)}
                 >
-                    <>
+                    <React.Fragment>
                         <CollapsibleTrigger asChild>
                             <TableRow className="cursor-pointer">
                                 <TableCell className="w-[50px]">
@@ -163,7 +163,7 @@ export default function LentTable({ loans }: LentTableProps) {
                                 </TableCell>
                             </TableRow>
                         </CollapsibleContent>
-                    </>
+                    </React.Fragment>
                 </Collapsible>
             ))}
           </TableBody>
