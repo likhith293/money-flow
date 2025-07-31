@@ -30,7 +30,12 @@ interface LentTableProps {
 }
 
 export default function LentTable({ loans }: LentTableProps) {
-  
+  const [openDialogs, setOpenDialogs] = React.useState<Record<string, boolean>>({});
+
+  const handleDialogOpenChange = (name: string, open: boolean) => {
+    setOpenDialogs(prev => ({ ...prev, [name]: open }));
+  };
+
   const getStatusBadgeClass = (status: string) => {
     switch (status) {
       case 'Repaid':
@@ -82,7 +87,7 @@ export default function LentTable({ loans }: LentTableProps) {
                 <TableCell className="text-right font-semibold">{formatCurrency(loan.remainingAmount)}</TableCell>
                 <TableCell className="text-right">
                   {loan.status !== 'Repaid' && (
-                    <Dialog>
+                    <Dialog open={openDialogs[loan.name] || false} onOpenChange={(open) => handleDialogOpenChange(loan.name, open)}>
                        <DialogTrigger asChild>
                          <Button variant="outline" size="sm">Add Repayment</Button>
                        </DialogTrigger>

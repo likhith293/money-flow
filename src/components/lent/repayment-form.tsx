@@ -64,7 +64,7 @@ export default function RepaymentForm({ person }: { person: AggregatedLoan }) {
         title: "Success",
         description: `Successfully added repayment.`,
       });
-      form.reset({ loanId: "", amount: "" as any, date: new Date().toISOString().split('T')[0] });
+      // This component will be unmounted by the dialog closing, so no need to reset form.
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Failed to add repayment.";
         toast({
