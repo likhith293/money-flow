@@ -94,12 +94,15 @@ export default function LentTable({ loans }: LentTableProps) {
               </TableRow>
             )}
             {loans.map((loan) => (
-                <React.Fragment key={loan.name}>
-                  <Collapsible asChild open={openCollapsibles[loan.name] || false} onOpenChange={(open) => handleCollapsibleOpenChange(loan.name, open)}>
-                    <TableRow>
-                      <TableCell colSpan={7} className="p-0 [&_tr]:border-b-0">
+                <Collapsible 
+                    asChild 
+                    key={loan.name} 
+                    open={openCollapsibles[loan.name] || false} 
+                    onOpenChange={(open) => handleCollapsibleOpenChange(loan.name, open)}
+                >
+                    <React.Fragment>
                         <CollapsibleTrigger asChild>
-                            <TableRow className="cursor-pointer hover:bg-transparent">
+                            <TableRow className="cursor-pointer">
                                 <TableCell className="w-[50px]">
                                     {openCollapsibles[loan.name] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 </TableCell>
@@ -130,7 +133,7 @@ export default function LentTable({ loans }: LentTableProps) {
                             </TableRow>
                         </CollapsibleTrigger>
                         <CollapsibleContent asChild>
-                           <tr className="bg-muted/50">
+                           <TableRow className="bg-muted/50">
                                 <TableCell colSpan={7} className="p-0">
                                     <div className="p-4">
                                     <h4 className="font-semibold mb-2 ml-2">Transaction History for {loan.name}</h4>
@@ -158,12 +161,10 @@ export default function LentTable({ loans }: LentTableProps) {
                                     </Table>
                                     </div>
                                 </TableCell>
-                            </tr>
+                            </TableRow>
                         </CollapsibleContent>
-                      </TableCell>
-                    </TableRow>
-                  </Collapsible>
-                </React.Fragment>
+                    </React.Fragment>
+                </Collapsible>
             ))}
           </TableBody>
         </Table>
