@@ -9,6 +9,13 @@ interface IncomeCalendarProps {
     transactions: Transaction[];
 }
 
+// TODO: Replace with dynamic data
+const workedButUnpaidDates: Date[] = [
+    new Date(new Date().setDate(new Date().getDate() - 4)),
+    new Date(new Date().setDate(new Date().getDate() - 5)),
+    new Date(new Date().setDate(new Date().getDate() - 6)),
+];
+
 export default function IncomeCalendar({ transactions }: IncomeCalendarProps) {
     const [month, setMonth] = React.useState(new Date());
 
@@ -19,20 +26,31 @@ export default function IncomeCalendar({ transactions }: IncomeCalendarProps) {
     }, [transactions]);
     
     return (
-        <div className="flex justify-center">
+        <div className="w-full">
             <Calendar
                 mode="multiple"
                 selected={incomeDates}
                 month={month}
                 onMonthChange={setMonth}
-                className="rounded-md border"
+                className="rounded-md border p-0"
                 classNames={{
-                    day_selected: "bg-primary text-primary-foreground hover:bg-primary/90 focus:bg-primary/90",
+                    months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+                    month: "space-y-4 w-full",
+                    table: "w-full border-collapse space-y-1",
+                    head_row: "flex justify-between",
+                    row: "flex w-full mt-2 justify-between",
+                }}
+                modifiers={{
+                   worked: workedButUnpaidDates,
                 }}
                 modifiersStyles={{
                     selected: {
                         backgroundColor: 'hsl(var(--primary))',
                         color: 'hsl(var(--primary-foreground))'
+                    },
+                    worked: {
+                        backgroundColor: 'hsla(var(--primary) / 0.2)',
+                        color: 'hsl(var(--primary))'
                     }
                 }}
             />
