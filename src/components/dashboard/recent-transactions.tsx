@@ -22,8 +22,7 @@ export default function RecentTransactions({ transactions }: RecentTransactionsP
         <div key={transaction.id} className="flex items-center">
             <Avatar className="h-9 w-9">
             <AvatarFallback className={cn(
-                transaction.type === 'income' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700',
-                'dark:bg-transparent'
+                transaction.type === 'income' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500',
             )}>
               {transaction.type === 'income' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownLeft className="h-4 w-4" />}
             </AvatarFallback>
@@ -34,8 +33,7 @@ export default function RecentTransactions({ transactions }: RecentTransactionsP
           </div>
           <div className={cn(
             "ml-auto font-medium",
-            transaction.type === 'income' ? 'text-green-600' : 'text-red-600',
-            'dark:text-foreground'
+            transaction.type === 'income' ? 'text-green-500' : 'text-red-500',
             )}>
             {transaction.type === 'income' ? '+' : '-'}{formatCurrency(transaction.amount)}
             </div>

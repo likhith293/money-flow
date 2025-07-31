@@ -23,6 +23,7 @@ import { formatCurrency } from "@/lib/utils";
 import { updateLoanStatusAction } from "@/app/actions";
 import { useTransition } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface LentTableProps {
   loans: Loan[];
@@ -74,7 +75,7 @@ export default function LentTable({ loans }: LentTableProps) {
                 <TableCell>{new Date(loan.dueDate).toLocaleDateString()}</TableCell>
                 <TableCell>
                   <Badge variant={loan.status === 'Repaid' ? 'secondary' : 'default'}
-                    className={loan.status === 'Repaid' ? '' : 'bg-yellow-500 text-white hover:bg-yellow-600'}
+                     className={cn(loan.status === 'Repaid' ? 'bg-green-500/20 text-green-500' : 'bg-yellow-500/20 text-yellow-500')}
                   >
                     {loan.status}
                   </Badge>
