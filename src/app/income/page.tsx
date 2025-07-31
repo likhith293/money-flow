@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import QuickEntryForm from "@/components/dashboard/quick-entry-form";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import CategoryChart from "@/components/transactions/category-chart";
+import IncomeCalendar from "@/components/transactions/income-calendar";
 
 export default async function IncomePage() {
   const incomeTransactions = await getTransactions({ type: 'income' });
@@ -30,6 +31,15 @@ export default async function IncomePage() {
                 </Card>
               </AccordionItem>
             </Accordion>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Income Calendar</CardTitle>
+                    <CardDescription>Days you received income this month.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                   <IncomeCalendar transactions={incomeTransactions} />
+                </CardContent>
+            </Card>
             <Card>
                 <CardHeader>
                     <CardTitle>Income by Source</CardTitle>

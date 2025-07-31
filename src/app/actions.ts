@@ -87,7 +87,7 @@ export async function addBorrowedAction(data: z.infer<typeof borrowedSchema>) {
     revalidatePath("/income");
 }
 
-export async function updateBorrowedStatusAction(name: string, status: 'Pending' | 'Repaid') {
+export async function updateBorrowedStatusAction(name: string, status: 'Repaid') {
     const repaidAmount = await updateBorrowedStatus(name, status);
 
     if (status === 'Repaid' && repaidAmount) {

@@ -33,7 +33,7 @@ export default function BorrowedTable({ borrowed }: BorrowedTableProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
-  const handleStatusUpdate = (name: string, status: 'Pending' | 'Repaid') => {
+  const handleStatusUpdate = (name: string, status: 'Repaid') => {
     startTransition(async () => {
       try {
         await updateBorrowedStatusAction(name, status);
