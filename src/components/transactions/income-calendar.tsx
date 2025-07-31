@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import QuickEntryForm from "../dashboard/quick-entry-form";
 
@@ -19,9 +18,9 @@ interface IncomeCalendarProps {
 
 // TODO: Replace with dynamic data
 const workedButUnpaidDates: Date[] = [
-    new Date(new Date().setDate(new Date().getDate() - 4)),
-    new Date(new Date().setDate(new Date().getDate() - 5)),
-    new Date(new Date().setDate(new Date().getDate() - 6)),
+    startOfDay(new Date(new Date().setDate(new Date().getDate() - 4))),
+    startOfDay(new Date(new Date().setDate(new Date().getDate() - 5))),
+    startOfDay(new Date(new Date().setDate(new Date().getDate() - 6))),
 ];
 
 export default function IncomeCalendar({ transactions }: IncomeCalendarProps) {
@@ -57,20 +56,16 @@ export default function IncomeCalendar({ transactions }: IncomeCalendarProps) {
                         table: "w-full border-collapse space-y-1",
                         head_row: "flex justify-between",
                         row: "flex w-full mt-2 justify-between",
+                        day_selected: "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
+                        day_today: "bg-accent text-accent-foreground",
                     }}
                     modifiers={{
                         paid: incomeDates,
                         worked: workedButUnpaidDates,
                     }}
-                    modifiersStyles={{
-                        paid: {
-                            backgroundColor: 'hsl(var(--primary))',
-                            color: 'hsl(var(--primary-foreground))'
-                        },
-                        worked: {
-                            backgroundColor: 'hsla(var(--primary) / 0.2)',
-                            color: 'hsl(var(--primary))'
-                        }
+                    modifiersClassNames={{
+                        paid: "bg-primary text-primary-foreground",
+                        worked: "bg-primary/20 text-primary",
                     }}
                 />
                  <DialogContent>
