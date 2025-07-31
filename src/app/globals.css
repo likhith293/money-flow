@@ -61,6 +61,6 @@ body {
     @apply bg-background text-foreground;
   }
   .day-mixed-gradient {
-      background: linear-gradient(to bottom right, hsl(var(--primary) / 0.8) 50%, hsl(var(--primary) / 0.2) 50%);
+      background: linear-gradient(to right, hsl(var(--primary) / 0.8) 50%, hsl(var(--primary) / 0.2) 50%);
   }
 }
