@@ -19,7 +19,7 @@ import { addLoanAction } from "@/app/actions";
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required." }),
   amount: z.coerce.number().positive({ message: "Amount must be positive." }),
-  dueDate: z.string().min(1, { message: "Due date is required." }),
+  lentDate: z.string().min(1, { message: "Lent date is required." }),
 });
 
 export default function LentForm() {
@@ -30,7 +30,7 @@ export default function LentForm() {
     defaultValues: {
       name: "",
       amount: undefined,
-      dueDate: "",
+      lentDate: "",
     },
   });
 
@@ -82,10 +82,10 @@ export default function LentForm() {
         />
         <FormField
           control={form.control}
-          name="dueDate"
+          name="lentDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Due Date</FormLabel>
+              <FormLabel>Lent Date</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>

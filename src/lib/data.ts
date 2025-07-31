@@ -1,4 +1,4 @@
-import type { Transaction, Loan } from './types';
+import type { Transaction, Loan, AggregatedLoan } from './types';
 import { eachDayOfInterval, format, subDays, startOfDay } from 'date-fns';
 
 // In-memory store for demonstration purposes
@@ -11,8 +11,9 @@ let transactions: Transaction[] = [
 ];
 
 let loans: Loan[] = [
-    { id: '1', name: 'John Doe', amount: 5000, dueDate: new Date(new Date().setDate(new Date().getDate()+30)).toISOString().split('T')[0], status: 'Pending' },
-    { id: '2', name: 'Jane Smith', amount: 2000, dueDate: new Date(new Date().setDate(new Date().getDate()-10)).toISOString().split('T')[0], status: 'Repaid' },
+    { id: '1', name: 'John Doe', amount: 5000, lentDate: new Date(new Date().setDate(new Date().getDate()-40)).toISOString().split('T')[0], status: 'Pending' },
+    { id: '2', name: 'Jane Smith', amount: 2000, lentDate: new Date(new Date().setDate(new Date().getDate()-10)).toISOString().split('T')[0], status: 'Repaid' },
+    { id: '3', name: 'John Doe', amount: 2500, lentDate: new Date(new Date().setDate(new Date().getDate()-5)).toISOString().split('T')[0], status: 'Pending' },
 ];
 
 // --- TRANSACTIONS API ---
@@ -80,7 +81,53 @@ export async function getMonthlySummary(): Promise<{ date: string; income: numbe
 
 // --- LOANS API ---
 export async function getLoans(): Promise<Loan[]> {
-  return [...loans].sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+  return [...loans].sort((a, b) => new Date(a.lentDate).getTime() - new Date(b.lentDate).getTime());
+}
+
+export async function getAggregatedLoans(): Promise<AggregatedLoan[]> {
+    const loansByName: Record<string, AggregatedLoan> = {};
+
+    for (const loan of loans) {
+        if (!loansByName[loan.name]) {
+            loansByName[loan.name] = {
+                name: loan.name,
+                totalAmount: 0,
+                lastLentDate: loan.lentDate,
+                status: 'Pending',
+                loanIds: [],
+            };
+        }
+        
+        if (loan.status === 'Pending') {
+            loansByName[loan.name].totalAmount += loan.amount;
+            loansByName[loan.name].loanIds.push(loan.id);
+            if (new Date(loan.lentDate) > new Date(loansByName[loan.name].lastLentDate)) {
+                loansByName[loan.name].lastLentDate = loan.lentDate;
+            }
+        }
+    }
+
+    const aggregatedLoans = Object.values(loansByName).filter(l => l.totalAmount > 0);
+    
+    // Add back fully repaid people to show them in the history
+    const repaidLoans = loans.filter(l => l.status === 'Repaid');
+    const repaidPeople = new Set(repaidLoans.map(l => l.name));
+    
+    for (const person of repaidPeople) {
+        if (!aggregatedLoans.some(l => l.name === person)) {
+            const personLoans = loans.filter(l => l.name === person);
+            const lastRepaidLoan = personLoans.sort((a,b) => new Date(b.lentDate).getTime() - new Date(a.lentDate).getTime())[0];
+             aggregatedLoans.push({
+                name: person,
+                totalAmount: 0,
+                lastLentDate: lastRepaidLoan.lentDate,
+                status: 'Repaid',
+                loanIds: []
+            });
+        }
+    }
+    
+    return aggregatedLoans.sort((a,b) => new Date(b.lastLentDate).getTime() - new Date(a.lastLentDate).getTime());
 }
 
 export async function addLoan(loan: Omit<Loan, 'id' | 'status'>): Promise<Loan> {
@@ -93,11 +140,17 @@ export async function addLoan(loan: Omit<Loan, 'id' | 'status'>): Promise<Loan> 
   return newLoan;
 }
 
-export async function updateLoanStatus(id: string, status: 'Pending' | 'Repaid'): Promise<Loan | null> {
-    const loanIndex = loans.findIndex(l => l.id === id);
-    if(loanIndex > -1) {
-        loans[loanIndex].status = status;
-        return loans[loanIndex];
-    }
-    return null;
+export async function updateLoanStatus(name: string, status: 'Pending' | 'Repaid'): Promise<number | null> {
+    let totalRepaidAmount = 0;
+    let loanFound = false;
+
+    loans.forEach(loan => {
+        if (loan.name === name && loan.status === 'Pending' && status === 'Repaid') {
+            loan.status = status;
+            totalRepaidAmount += loan.amount;
+            loanFound = true;
+        }
+    });
+
+    return loanFound ? totalRepaidAmount : null;
 }

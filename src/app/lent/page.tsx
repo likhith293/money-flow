@@ -1,10 +1,10 @@
-import { getLoans } from "@/lib/data";
+import { getAggregatedLoans } from "@/lib/data";
 import LentForm from "@/components/lent/lent-form";
 import LentTable from "@/components/lent/lent-table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export default async function LentPage() {
-  const loans = await getLoans();
+  const loans = await getAggregatedLoans();
 
   return (
     <div className="container mx-auto py-10">

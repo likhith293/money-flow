@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/icons";
-import { LayoutDashboard, ArrowUpRight, ArrowDownLeft, HandCoins } from "lucide-react";
+import { LayoutDashboard, ArrowUpRight, ArrowDownLeft, HandCoins, PiggyBank, ReceiptText } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -18,6 +18,8 @@ const navigationItems = [
   { href: "/income", label: "Income", icon: ArrowUpRight },
   { href: "/expenses", label: "Expenses", icon: ArrowDownLeft },
   { href: "/lent", label: "Lent", icon: HandCoins },
+  { href: "/savings", label: "Savings", icon: PiggyBank },
+  { href: "/subscriptions", label: "Subscriptions", icon: ReceiptText },
 ];
 
 export function Header() {

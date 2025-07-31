@@ -21,7 +21,7 @@ export async function addTransactionAction(data: z.infer<typeof transactionSchem
 const loanSchema = z.object({
   name: z.string().min(1, "Name is required"),
   amount: z.coerce.number().positive("Amount must be positive"),
-  dueDate: z.string().min(1, "Due date is required"),
+  lentDate: z.string().min(1, "Lent date is required"),
 });
 
 export async function addLoanAction(data: z.infer<typeof loanSchema>) {
@@ -30,7 +30,19 @@ export async function addLoanAction(data: z.infer<typeof loanSchema>) {
   revalidatePath("/lent");
 }
 
-export async function updateLoanStatusAction(id: string, status: 'Pending' | 'Repaid') {
-    await updateLoanStatus(id, status);
+export async function updateLoanStatusAction(name: string, status: 'Pending' | 'Repaid') {
+    const repaidAmount = await updateLoanStatus(name, status);
+    
+    if (status === 'Repaid' && repaidAmount) {
+        await addTransaction({
+            type: 'income',
+            amount: repaidAmount,
+            category: 'Loan Repayment',
+            notes: `Repayment from ${name}`,
+        });
+        revalidatePath("/");
+        revalidatePath("/income");
+    }
+    
     revalidatePath("/lent");
 }

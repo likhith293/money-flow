@@ -11,6 +11,14 @@ export type Loan = {
   id: string;
   name: string;
   amount: number;
-  dueDate: string;
+  lentDate: string;
   status: 'Pending' | 'Repaid';
 };
+
+export type AggregatedLoan = {
+  name: string;
+  totalAmount: number;
+  lastLentDate: string;
+  status: 'Pending' | 'Repaid';
+  loanIds: string[];
+}
