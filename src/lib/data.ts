@@ -82,6 +82,33 @@ export async function getMonthlySummary(): Promise<{ date: string; income: numbe
     return summary;
 }
 
+async function getAggregatedCategories(type: 'income' | 'expense'): Promise<{ name: string; value: number }[]> {
+    const categoryMap: { [key: string]: number } = {};
+
+    transactions
+        .filter(t => t.type === type)
+        .forEach(t => {
+            if (categoryMap[t.category]) {
+                categoryMap[t.category] += t.amount;
+            } else {
+                categoryMap[t.category] = t.amount;
+            }
+        });
+
+    return Object.entries(categoryMap)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value);
+}
+
+
+export async function getIncomeByCategory(): Promise<{ name: string; value: number }[]> {
+    return getAggregatedCategories('income');
+}
+
+export async function getExpenseByCategory(): Promise<{ name: string; value: number }[]> {
+    return getAggregatedCategories('expense');
+}
+
 
 // --- LOANS (LENT) API ---
 export async function getLoans(): Promise<Loan[]> {
