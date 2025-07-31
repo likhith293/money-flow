@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -31,9 +32,10 @@ const formSchema = z.object({
   category: z.string().min(1, { message: "Category is required." }),
   date: z.string().min(1, { message: "Date is required" }),
   notes: z.string().optional(),
+  status: z.enum(["Paid", "Worked but not paid"]).optional(),
 });
 
-const incomeCategories = ["Salary", "Freelance", "Investment", "Gift", "Other"];
+const incomeCategories = ["Salary", "Freelance", "Investment", "Gift", "Consulting", "Other"];
 const expenseCategories = ["Groceries", "Rent", "Transport", "Utilities", "Entertainment", "Other"];
 
 interface QuickEntryFormProps {
@@ -53,6 +55,7 @@ export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormPr
       category: "",
       date: date || new Date().toISOString().split("T")[0],
       notes: "",
+      status: type === 'income' ? 'Paid' : undefined,
     },
   });
 
@@ -70,7 +73,14 @@ export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormPr
         title: "Success",
         description: `Successfully added ${values.type}.`,
       });
-      form.reset({type: values.type, amount: "" as any, category: "", date: values.date, notes: ""});
+      form.reset({
+          type: values.type, 
+          amount: "" as any, 
+          category: "", 
+          date: values.date, 
+          notes: "",
+          status: type === 'income' ? 'Paid' : undefined,
+      });
       if(onSuccess) onSuccess();
     } catch (error) {
       toast({
@@ -88,6 +98,38 @@ export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormPr
   return (
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+             {type === 'income' && (
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <FormLabel>Status</FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="flex space-x-4"
+                      >
+                        <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="Paid" />
+                          </FormControl>
+                          <FormLabel className="font-normal">Paid</FormLabel>
+                        </FormItem>
+                        <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="Worked but not paid" />
+                          </FormControl>
+                          <FormLabel className="font-normal">Worked but not paid</FormLabel>
+                        </FormItem>
+                      </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
              <FormField
                 control={form.control}
                 name="date"
@@ -95,7 +137,7 @@ export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormPr
                     <FormItem>
                     <FormLabel>Date</FormLabel>
                     <FormControl>
-                        <Input type="date" {...field} value={field.value ?? ""} />
+                        <Input type="date" {...field} value={field.value ?? ""} readOnly={!!date} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>

@@ -3,11 +3,14 @@ import { eachDayOfInterval, format, subDays, startOfDay } from 'date-fns';
 
 // In-memory store for demonstration purposes
 let transactions: Transaction[] = [
-    { id: '1', type: 'income', amount: 20000, category: 'Salary', date: new Date(new Date().setDate(new Date().getDate()-15)).toISOString().split('T')[0], notes: 'Monthly salary' },
+    { id: '1', type: 'income', amount: 20000, category: 'Salary', date: new Date(new Date().setDate(new Date().getDate()-15)).toISOString().split('T')[0], notes: 'Monthly salary', status: 'Paid' },
     { id: '2', type: 'expense', amount: 5000, category: 'Groceries', date: new Date(new Date().setDate(new Date().getDate()-10)).toISOString().split('T')[0], notes: 'Weekly shopping' },
     { id: '3', type: 'expense', amount: 12000, category: 'Rent', date: new Date(new Date().setDate(new Date().getDate()-5)).toISOString().split('T')[0] },
-    { id: '4', type: 'income', amount: 3000, category: 'Freelance', date: new Date(new Date().setDate(new Date().getDate()-2)).toISOString().split('T')[0], notes: 'Web design project' },
+    { id: '4', type: 'income', amount: 3000, category: 'Freelance', date: new Date(new Date().setDate(new Date().getDate()-2)).toISOString().split('T')[0], notes: 'Web design project', status: 'Paid' },
     { id: '5', type: 'expense', amount: 2500, category: 'Transport', date: new Date().toISOString().split('T')[0], notes: 'Gas' },
+    { id: '6', type: 'income', amount: 4000, category: 'Consulting', date: new Date(new Date().setDate(new Date().getDate()-4)).toISOString().split('T')[0], status: 'Worked but not paid' },
+    { id: '7', type: 'income', amount: 1500, category: 'Freelance', date: new Date(new Date().setDate(new Date().getDate()-5)).toISOString().split('T')[0], status: 'Worked but not paid' },
+    { id: '8', type: 'income', amount: 2000, category: 'Freelance', date: new Date(new Date().setDate(new Date().getDate()-6)).toISOString().split('T')[0], status: 'Worked but not paid' },
 ];
 
 let loans: Loan[] = [
@@ -41,12 +44,15 @@ export async function addTransaction(transaction: Omit<Transaction, 'id' | 'date
     id: `t${transactions.length + 1}`,
     date: transaction.date || new Date().toISOString().split('T')[0],
   };
+   if (newTransaction.type === 'income' && !newTransaction.status) {
+    newTransaction.status = 'Paid'; // Default to Paid if not provided
+  }
   transactions.unshift(newTransaction);
   return newTransaction;
 }
 
 export async function getSummary() {
-    const totalIncome = transactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
+    const totalIncome = transactions.filter(t => t.type === 'income' && t.status === 'Paid').reduce((acc, t) => acc + t.amount, 0);
     const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
     const balance = totalIncome - totalExpenses;
     const totalLent = loans
@@ -77,9 +83,9 @@ export async function getMonthlySummary(): Promise<{ date: string; income: numbe
             const dateStr = format(transactionDate, 'MMM d');
             const daySummary = summary.find(s => s.date === dateStr);
             if (daySummary) {
-                if (t.type === 'income') {
+                if (t.type === 'income' && t.status === 'Paid') {
                     daySummary.income += t.amount;
-                } else {
+                } else if (t.type === 'expense') {
                     daySummary.expense += t.amount;
                 }
             }
@@ -176,6 +182,14 @@ export async function addLoan(loan: Omit<Loan, 'id' | 'status' | 'repayments'>):
     repayments: [],
   };
   loans.unshift(newLoan);
+  // Add a corresponding expense transaction
+  addTransaction({
+      type: 'expense',
+      amount: newLoan.amount,
+      category: 'Loan Lent',
+      notes: `Lent to ${newLoan.name}`,
+      date: newLoan.lentDate
+  });
   return newLoan;
 }
 
@@ -207,6 +221,16 @@ export async function addRepayment(loanId: string, repaymentAmount: number, repa
     } else {
         loan.status = 'Partially Repaid';
     }
+    
+     // Add a corresponding income transaction
+    addTransaction({
+        type: 'income',
+        amount: newRepayment.amount,
+        category: 'Loan Repayment',
+        notes: `Repayment from ${loan.name}`,
+        date: newRepayment.date,
+        status: 'Paid'
+    });
 
     return newRepayment;
 }
@@ -268,6 +292,15 @@ export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status'>): Promis
         status: 'Pending',
     };
     borrowed.unshift(newBorrowed);
+     // Add a corresponding income transaction
+    addTransaction({
+        type: 'income',
+        amount: newBorrowed.amount,
+        category: 'Loan Borrowed',
+        notes: `Borrowed from ${newBorrowed.name}`,
+        date: newBorrowed.borrowedDate,
+        status: 'Paid'
+    });
     return newBorrowed;
 }
 
@@ -282,6 +315,16 @@ export async function updateBorrowedStatus(name: string, status: 'Pending' | 'Re
             itemFound = true;
         }
     });
+
+     if (itemFound) {
+        addTransaction({
+            type: 'expense',
+            amount: totalRepaidAmount,
+            category: 'Loan Repaid',
+            notes: `Repaid loan to ${name}`,
+            date: new Date().toISOString().split('T')[0]
+        });
+    }
 
     return itemFound ? totalRepaidAmount : null;
 }

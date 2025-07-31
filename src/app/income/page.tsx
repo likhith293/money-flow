@@ -15,10 +15,10 @@ export default async function IncomePage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Income Calendar</CardTitle>
-                    <CardDescription>Click a date to add an income entry.</CardDescription>
+                    <CardDescription>Click a date to add or view income entries.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                   <IncomeCalendar transactions={incomeTransactions} />
+                   <IncomeCalendar allTransactions={incomeTransactions} />
                 </CardContent>
             </Card>
             <Card>

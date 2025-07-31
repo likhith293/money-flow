@@ -10,6 +10,7 @@ const transactionSchema = z.object({
   category: z.string().min(1),
   date: z.string().min(1, "Date is required."),
   notes: z.string().optional(),
+  status: z.enum(["Paid", "Worked but not paid"]).optional(),
 });
 
 export async function addTransactionAction(data: z.infer<typeof transactionSchema>) {
@@ -29,15 +30,6 @@ export async function addLoanAction(data: z.infer<typeof loanSchema>) {
   const validatedData = loanSchema.parse(data);
   await addLoan(validatedData);
   
-  // Deduct from balance
-  await addTransaction({
-      type: 'expense',
-      amount: validatedData.amount,
-      category: 'Loan Lent',
-      notes: `Lent to ${validatedData.name}`,
-      date: validatedData.lentDate,
-  });
-
   revalidatePath("/");
   revalidatePath("/lent");
   revalidatePath("/expenses");
@@ -53,14 +45,6 @@ export async function addRepaymentAction(data: z.infer<typeof repaymentSchema>) 
     const validatedData = repaymentSchema.parse(data);
     await addRepayment(validatedData.loanId, validatedData.amount, validatedData.date);
     
-    await addTransaction({
-        type: 'income',
-        amount: validatedData.amount,
-        category: 'Loan Repayment',
-        notes: `Repayment for loan ID ${validatedData.loanId}`,
-        date: validatedData.date,
-    });
-
     revalidatePath("/");
     revalidatePath("/lent");
     revalidatePath("/income");
@@ -77,34 +61,14 @@ export async function addBorrowedAction(data: z.infer<typeof borrowedSchema>) {
     const validatedData = borrowedSchema.parse(data);
     await addBorrowed(validatedData);
 
-    // Add to balance
-    await addTransaction({
-        type: 'income',
-        amount: validatedData.amount,
-        category: 'Loan Borrowed',
-        notes: `Borrowed from ${validatedData.name}`,
-        date: validatedData.borrowedDate,
-    });
-
     revalidatePath("/");
     revalidatePath("/borrowed");
     revalidatePath("/income");
 }
 
 export async function updateBorrowedStatusAction(name: string, status: 'Repaid') {
-    const repaidAmount = await updateBorrowedStatus(name, status);
-
-    if (status === 'Repaid' && repaidAmount) {
-        await addTransaction({
-            type: 'expense',
-            amount: repaidAmount,
-            category: 'Loan Repaid',
-            notes: `Repaid to ${name}`,
-            date: new Date().toISOString().split('T')[0], // Use current date for repayment expense
-        });
-        revalidatePath("/");
-        revalidatePath("/expenses");
-    }
-
+    await updateBorrowedStatus(name, status);
+    revalidatePath("/");
     revalidatePath("/borrowed");
+    revalidatePath("/expenses");
 }

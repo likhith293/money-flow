@@ -5,6 +5,7 @@ export type Transaction = {
   category: string;
   date: string;
   notes?: string;
+  status?: 'Paid' | 'Worked but not paid'; // Specific to income
 };
 
 export type Loan = {
