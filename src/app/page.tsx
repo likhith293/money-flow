@@ -11,10 +11,12 @@ import RecentTransactions from "@/components/dashboard/recent-transactions";
 import { Scale, TrendingUp, TrendingDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import MonthlySummaryChart from "@/components/dashboard/monthly-summary-chart";
+import QuickEntryForm from "@/components/dashboard/quick-entry-form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default async function DashboardPage() {
   const { totalIncome, totalExpenses, balance } = await getSummary();
-  const recentTransactions = await getTransactions({ limit: 10 });
+  const recentTransactions = await getTransactions({ limit: 5 });
   const monthlySummary = await getMonthlySummary();
 
   return (
@@ -52,17 +54,41 @@ export default async function DashboardPage() {
             <MonthlySummaryChart data={monthlySummary} />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Transactions</CardTitle>
-            <CardDescription>
-              Your most recent income and expense transactions.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <RecentTransactions transactions={recentTransactions} />
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Quick Entry</CardTitle>
+                    <CardDescription>
+                        Quickly add a new income or expense transaction.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Tabs defaultValue="income">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="income">Income</TabsTrigger>
+                            <TabsTrigger value="expense">Expense</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="income">
+                            <QuickEntryForm type="income" />
+                        </TabsContent>
+                        <TabsContent value="expense">
+                            <QuickEntryForm type="expense" />
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Recent Transactions</CardTitle>
+                    <CardDescription>
+                    Your 5 most recent transactions.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <RecentTransactions transactions={recentTransactions} />
+                </CardContent>
+            </Card>
+        </div>
       </div>
     </div>
   )
