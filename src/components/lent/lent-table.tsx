@@ -13,7 +13,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AggregatedLoan } from "@/lib/types";
+import { AggregatedLoan, Loan } from "@/lib/types";
 import { formatCurrency, cn } from "@/lib/utils";
 import RepaymentForm from "./repayment-form";
 import {
@@ -23,6 +23,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 
 interface LentTableProps {
@@ -31,10 +33,15 @@ interface LentTableProps {
 
 export default function LentTable({ loans }: LentTableProps) {
   const [openDialogs, setOpenDialogs] = React.useState<Record<string, boolean>>({});
+  const [openCollapsibles, setOpenCollapsibles] = React.useState<Record<string, boolean>>({});
 
   const handleDialogOpenChange = (name: string, open: boolean) => {
     setOpenDialogs(prev => ({ ...prev, [name]: open }));
   };
+  
+  const handleCollapsibleOpenChange = (name: string, open: boolean) => {
+      setOpenCollapsibles(prev => ({...prev, [name]: open }));
+  }
 
   const getStatusBadgeClass = (status: string) => {
     switch (status) {
@@ -48,59 +55,111 @@ export default function LentTable({ loans }: LentTableProps) {
     }
   };
 
+  const allTransactionsForPerson = (person: AggregatedLoan) => {
+      const transactions: ({type: 'loan'} & Loan | {type: 'repayment', loanId: string} & NonNullable<Loan['repayments']>[number])[] = [];
+      person.loans.forEach(loan => {
+          transactions.push({ ...loan, type: 'loan' });
+          loan.repayments?.forEach(repayment => {
+              transactions.push({ ...repayment, type: 'repayment', loanId: loan.id });
+          });
+      });
+      return transactions.sort((a, b) => new Date(b.date || b.lentDate).getTime() - new Date(a.date || a.lentDate).getTime());
+  }
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Lent Money</CardTitle>
-        <CardDescription>A summary of money you've lent to others.</CardDescription>
+        <CardDescription>A summary of money you've lent to others. Click a row to see history.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-[50px]"></TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Last Transaction Date</TableHead>
               <TableHead className="text-right">Total Lent</TableHead>
               <TableHead className="text-right">Remaining</TableHead>
-              <TableHead><span className="sr-only">Actions</span></TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+           <TableBody>
              {loans.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center">
+                <TableCell colSpan={7} className="text-center h-24">
                   No lent money records found.
                 </TableCell>
               </TableRow>
             )}
             {loans.map((loan) => (
-              <TableRow key={loan.name}>
-                <TableCell>{loan.name}</TableCell>
-                <TableCell>
-                  <Badge variant={'outline'} className={cn(getStatusBadgeClass(loan.status))}>
-                    {loan.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>{new Date(loan.lastLentDate).toLocaleDateString()}</TableCell>
-                <TableCell className="text-right">{formatCurrency(loan.totalAmount)}</TableCell>
-                <TableCell className="text-right font-semibold">{formatCurrency(loan.remainingAmount)}</TableCell>
-                <TableCell className="text-right">
-                  {loan.status !== 'Repaid' && (
-                    <Dialog open={openDialogs[loan.name] || false} onOpenChange={(open) => handleDialogOpenChange(loan.name, open)}>
-                       <DialogTrigger asChild>
-                         <Button variant="outline" size="sm">Add Repayment</Button>
-                       </DialogTrigger>
-                       <DialogContent>
-                         <DialogHeader>
-                           <DialogTitle>Add Repayment for {loan.name}</DialogTitle>
-                         </DialogHeader>
-                         <RepaymentForm person={loan} />
-                       </DialogContent>
-                     </Dialog>
-                  )}
-                </TableCell>
-              </TableRow>
+                <Collapsible asChild key={loan.name} open={openCollapsibles[loan.name] || false} onOpenChange={(open) => handleCollapsibleOpenChange(loan.name, open)}>
+                    <>
+                    <CollapsibleTrigger asChild>
+                        <TableRow className="cursor-pointer">
+                            <TableCell>
+                                {openCollapsibles[loan.name] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            </TableCell>
+                            <TableCell>{loan.name}</TableCell>
+                            <TableCell>
+                            <Badge variant={'outline'} className={cn(getStatusBadgeClass(loan.status))}>
+                                {loan.status}
+                            </Badge>
+                            </TableCell>
+                            <TableCell>{new Date(loan.lastLentDate).toLocaleDateString()}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(loan.totalAmount)}</TableCell>
+                            <TableCell className="text-right font-semibold">{formatCurrency(loan.remainingAmount)}</TableCell>
+                            <TableCell className="text-right">
+                            {loan.status !== 'Repaid' && (
+                                <Dialog open={openDialogs[loan.name] || false} onOpenChange={(open) => handleDialogOpenChange(loan.name, open)}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" onClick={(e) => e.stopPropagation()}>Add Repayment</Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                    <DialogTitle>Add Repayment for {loan.name}</DialogTitle>
+                                    </DialogHeader>
+                                    <RepaymentForm person={loan} onSuccess={() => handleDialogOpenChange(loan.name, false)} />
+                                </DialogContent>
+                                </Dialog>
+                            )}
+                            </TableCell>
+                        </TableRow>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent asChild>
+                       <tr className="bg-muted/50">
+                            <TableCell colSpan={7} className="p-0">
+                                <div className="p-4">
+                                <h4 className="font-semibold mb-2 ml-2">Transaction History for {loan.name}</h4>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead className="text-right">Amount</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                    {allTransactionsForPerson(loan).map((tx, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell>{new Date(tx.type === 'loan' ? tx.lentDate : tx.date).toLocaleDateString()}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={tx.type === 'loan' ? 'destructive' : 'default'}>
+                                                    {tx.type === 'loan' ? 'Loan Given' : 'Repayment'}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                    </TableBody>
+                                </Table>
+                                </div>
+                            </TableCell>
+                        </tr>
+                    </CollapsibleContent>
+                    </>
+                </Collapsible>
             ))}
           </TableBody>
         </Table>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,7 +33,12 @@ const formSchema = z.object({
   date: z.string().min(1, { message: "Repayment date is required." }),
 });
 
-export default function RepaymentForm({ person }: { person: AggregatedLoan }) {
+interface RepaymentFormProps {
+    person: AggregatedLoan;
+    onSuccess: () => void;
+}
+
+export default function RepaymentForm({ person, onSuccess }: RepaymentFormProps) {
   const { toast } = useToast();
   const [selectedLoanId, setSelectedLoanId] = React.useState<string | undefined>();
   
@@ -64,7 +70,7 @@ export default function RepaymentForm({ person }: { person: AggregatedLoan }) {
         title: "Success",
         description: `Successfully added repayment.`,
       });
-      // This component will be unmounted by the dialog closing, so no need to reset form.
+      onSuccess();
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Failed to add repayment.";
         toast({
