@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { addTransaction, addLoan, updateLoanStatus, addBorrowed, updateBorrowedStatus } from "@/lib/data";
+import { addTransaction, addLoan, addRepayment, addBorrowed, updateBorrowedStatus } from "@/lib/data";
 
 const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
@@ -41,22 +41,28 @@ export async function addLoanAction(data: z.infer<typeof loanSchema>) {
   revalidatePath("/expenses");
 }
 
-export async function updateLoanStatusAction(name: string, status: 'Pending' | 'Repaid') {
-    const repaidAmount = await updateLoanStatus(name, status);
+const repaymentSchema = z.object({
+    loanId: z.string(),
+    amount: z.coerce.number().positive("Amount must be positive"),
+    date: z.string().min(1, "Repayment date is required"),
+});
+
+export async function addRepaymentAction(data: z.infer<typeof repaymentSchema>) {
+    const validatedData = repaymentSchema.parse(data);
+    await addRepayment(validatedData.loanId, validatedData.amount, validatedData.date);
     
-    if (status === 'Repaid' && repaidAmount) {
-        await addTransaction({
-            type: 'income',
-            amount: repaidAmount,
-            category: 'Loan Repayment',
-            notes: `Repayment from ${name}`,
-        });
-        revalidatePath("/");
-        revalidatePath("/income");
-    }
-    
+    await addTransaction({
+        type: 'income',
+        amount: validatedData.amount,
+        category: 'Loan Repayment',
+        notes: `Repayment for loan ID ${validatedData.loanId}`,
+    });
+
+    revalidatePath("/");
     revalidatePath("/lent");
+    revalidatePath("/income");
 }
+
 
 const borrowedSchema = z.object({
     name: z.string().min(1, "Name is required"),

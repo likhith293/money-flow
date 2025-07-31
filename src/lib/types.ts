@@ -12,15 +12,23 @@ export type Loan = {
   name: string;
   amount: number;
   lentDate: string;
-  status: 'Pending' | 'Repaid';
+  status: 'Pending' | 'Repaid' | 'Partially Repaid';
+  repayments?: Repayment[];
+};
+
+export type Repayment = {
+  id: string;
+  amount: number;
+  date: string;
 };
 
 export type AggregatedLoan = {
   name: string;
   totalAmount: number;
+  remainingAmount: number;
   lastLentDate: string;
-  status: 'Pending' | 'Repaid';
-  loanIds: string[];
+  status: 'Pending' | 'Repaid' | 'Partially Repaid';
+  loans: Loan[];
 }
 
 export type Borrowed = {
