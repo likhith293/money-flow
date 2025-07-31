@@ -8,6 +8,7 @@ const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
   amount: z.coerce.number().positive(),
   category: z.string().min(1),
+  date: z.string().min(1, "Date is required."),
   notes: z.string().optional(),
 });
 
@@ -34,6 +35,7 @@ export async function addLoanAction(data: z.infer<typeof loanSchema>) {
       amount: validatedData.amount,
       category: 'Loan Lent',
       notes: `Lent to ${validatedData.name}`,
+      date: validatedData.lentDate,
   });
 
   revalidatePath("/");
@@ -56,6 +58,7 @@ export async function addRepaymentAction(data: z.infer<typeof repaymentSchema>) 
         amount: validatedData.amount,
         category: 'Loan Repayment',
         notes: `Repayment for loan ID ${validatedData.loanId}`,
+        date: validatedData.date,
     });
 
     revalidatePath("/");
@@ -80,6 +83,7 @@ export async function addBorrowedAction(data: z.infer<typeof borrowedSchema>) {
         amount: validatedData.amount,
         category: 'Loan Borrowed',
         notes: `Borrowed from ${validatedData.name}`,
+        date: validatedData.borrowedDate,
     });
 
     revalidatePath("/");
@@ -96,6 +100,7 @@ export async function updateBorrowedStatusAction(name: string, status: 'Repaid')
             amount: repaidAmount,
             category: 'Loan Repaid',
             notes: `Repaid to ${name}`,
+            date: new Date().toISOString().split('T')[0], // Use current date for repayment expense
         });
         revalidatePath("/");
         revalidatePath("/expenses");

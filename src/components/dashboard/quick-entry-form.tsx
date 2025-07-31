@@ -23,29 +23,45 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { addTransactionAction } from "@/app/actions";
+import { useEffect } from "react";
 
 const formSchema = z.object({
   type: z.enum(["income", "expense"]),
   amount: z.coerce.number().positive({ message: "Amount must be positive." }),
   category: z.string().min(1, { message: "Category is required." }),
+  date: z.string().min(1, { message: "Date is required" }),
   notes: z.string().optional(),
 });
 
 const incomeCategories = ["Salary", "Freelance", "Investment", "Gift", "Other"];
 const expenseCategories = ["Groceries", "Rent", "Transport", "Utilities", "Entertainment", "Other"];
 
-export default function QuickEntryForm({type}: {type: 'income' | 'expense'}) {
+interface QuickEntryFormProps {
+    type: 'income' | 'expense';
+    date?: string;
+    onSuccess?: () => void;
+}
+
+export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormProps) {
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       type: type,
-      amount: undefined,
+      amount: "" as any,
       category: "",
+      date: date || new Date().toISOString().split("T")[0],
       notes: "",
     },
   });
+
+  useEffect(() => {
+    if (date) {
+      form.setValue("date", date);
+    }
+  }, [date, form]);
+
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
@@ -54,7 +70,8 @@ export default function QuickEntryForm({type}: {type: 'income' | 'expense'}) {
         title: "Success",
         description: `Successfully added ${values.type}.`,
       });
-      form.reset({type: values.type, amount: undefined, category: "", notes: ""});
+      form.reset({type: values.type, amount: "" as any, category: "", date: values.date, notes: ""});
+      if(onSuccess) onSuccess();
     } catch (error) {
       toast({
         variant: "destructive",
@@ -71,6 +88,19 @@ export default function QuickEntryForm({type}: {type: 'income' | 'expense'}) {
   return (
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+             <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Date</FormLabel>
+                    <FormControl>
+                        <Input type="date" {...field} value={field.value ?? ""} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
              <FormField
               control={form.control}
               name="amount"
