@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -35,6 +36,8 @@ interface LentFormProps {
 
 export default function LentForm({ existingNames }: LentFormProps) {
   const { toast } = useToast();
+  const [open, setOpen] = React.useState(false)
+  const [inputValue, setInputValue] = React.useState("")
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -56,6 +59,7 @@ export default function LentForm({ existingNames }: LentFormProps) {
         description: `Successfully added loan entry.`,
       });
       form.reset({ name: "", amount: "" as any, lentDate: undefined });
+      setInputValue("");
     } catch (error) {
       toast({
         variant: "destructive",
@@ -74,7 +78,7 @@ export default function LentForm({ existingNames }: LentFormProps) {
           render={({ field }) => (
             <FormItem className="flex flex-col">
               <FormLabel>Person's Name</FormLabel>
-                <Popover>
+                <Popover open={open} onOpenChange={setOpen}>
                     <PopoverTrigger asChild>
                         <FormControl>
                         <Button
@@ -92,22 +96,30 @@ export default function LentForm({ existingNames }: LentFormProps) {
                     </PopoverTrigger>
                     <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                         <Command>
-                            <CommandInput placeholder="Search name or add new..." />
+                            <CommandInput 
+                              placeholder="Search name or add new..."
+                              value={inputValue}
+                              onValueChange={setInputValue}
+                            />
                              <CommandList>
-                                <CommandEmpty onSelect={() => {
-                                    const input = document.querySelector<HTMLInputElement>(`input[aria-label="Command"]`)?.value;
-                                    form.setValue("name", input || "");
-                                }}>
-                                    No name found. Add as new.
+                                <CommandEmpty>
+                                  <Button variant="ghost" className="w-full" onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      field.onChange(inputValue);
+                                      setOpen(false);
+                                  }}>
+                                    Add "{inputValue}"
+                                  </Button>
                                 </CommandEmpty>
                                 <CommandGroup>
                                 {existingNames.map((name) => (
                                     <CommandItem
-                                    value={name}
-                                    key={name}
-                                    onSelect={() => {
-                                        form.setValue("name", name)
-                                    }}
+                                      value={name}
+                                      key={name}
+                                      onSelect={(currentValue) => {
+                                        form.setValue("name", currentValue === field.value ? "" : currentValue)
+                                        setOpen(false)
+                                      }}
                                     >
                                     <Check
                                         className={cn(
