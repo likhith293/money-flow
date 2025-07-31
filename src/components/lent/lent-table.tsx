@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -52,7 +53,7 @@ export default function LentTable({ loans }: LentTableProps) {
     <Card>
       <CardHeader>
         <CardTitle>Lent Money</CardTitle>
-        <CardDescription>A list of money you've lent to others.</CardDescription>
+        <CardDescription>A list of money you've lent to others. Click the arrow to see transaction history.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
@@ -108,7 +109,7 @@ export default function LentTable({ loans }: LentTableProps) {
                    <TableRow>
                     <TableCell colSpan={6} className="p-0">
                       <div className="p-4 bg-muted/50">
-                        <h4 className="font-semibold mb-2">Transaction History</h4>
+                        <h4 className="font-semibold mb-2 ml-4">Transaction History for {loan.name}</h4>
                          <Table>
                            <TableHeader>
                              <TableRow>
@@ -127,7 +128,7 @@ export default function LentTable({ loans }: LentTableProps) {
                                 <TableCell>{new Date(tx.date).toLocaleDateString()}</TableCell>
                                 <TableCell>
                                   <span className={cn("flex items-center gap-2", tx.type === 'Lent' ? 'text-red-400' : 'text-green-400')}>
-                                      {tx.type === 'Lent' ? <MinusCircle/> : <PlusCircle />}
+                                      {tx.type === 'Lent' ? <MinusCircle className="h-4 w-4"/> : <PlusCircle className="h-4 w-4" />}
                                       {tx.type}
                                   </span>
                                 </TableCell>
