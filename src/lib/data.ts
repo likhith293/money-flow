@@ -1,4 +1,4 @@
-import type { Transaction, Loan, AggregatedLoan } from './types';
+import type { Transaction, Loan, AggregatedLoan, Borrowed, AggregatedBorrowed } from './types';
 import { eachDayOfInterval, format, subDays, startOfDay } from 'date-fns';
 
 // In-memory store for demonstration purposes
@@ -14,6 +14,10 @@ let loans: Loan[] = [
     { id: '1', name: 'John Doe', amount: 5000, lentDate: new Date(new Date().setDate(new Date().getDate()-40)).toISOString().split('T')[0], status: 'Pending' },
     { id: '2', name: 'Jane Smith', amount: 2000, lentDate: new Date(new Date().setDate(new Date().getDate()-10)).toISOString().split('T')[0], status: 'Repaid' },
     { id: '3', name: 'John Doe', amount: 2500, lentDate: new Date(new Date().setDate(new Date().getDate()-5)).toISOString().split('T')[0], status: 'Pending' },
+];
+
+let borrowed: Borrowed[] = [
+    { id: '1', name: 'Peter Pan', amount: 10000, borrowedDate: new Date(new Date().setDate(new Date().getDate()-20)).toISOString().split('T')[0], status: 'Pending' },
 ];
 
 // --- TRANSACTIONS API ---
@@ -79,7 +83,7 @@ export async function getMonthlySummary(): Promise<{ date: string; income: numbe
 }
 
 
-// --- LOANS API ---
+// --- LOANS (LENT) API ---
 export async function getLoans(): Promise<Loan[]> {
   return [...loans].sort((a, b) => new Date(a.lentDate).getTime() - new Date(b.lentDate).getTime());
 }
@@ -153,4 +157,79 @@ export async function updateLoanStatus(name: string, status: 'Pending' | 'Repaid
     });
 
     return loanFound ? totalRepaidAmount : null;
+}
+
+// --- BORROWED API ---
+export async function getBorrowed(): Promise<Borrowed[]> {
+    return [...borrowed].sort((a, b) => new Date(a.borrowedDate).getTime() - new Date(b.borrowedDate).getTime());
+}
+
+export async function getAggregatedBorrowed(): Promise<AggregatedBorrowed[]> {
+    const borrowedByName: Record<string, AggregatedBorrowed> = {};
+
+    for (const item of borrowed) {
+        if (!borrowedByName[item.name]) {
+            borrowedByName[item.name] = {
+                name: item.name,
+                totalAmount: 0,
+                lastBorrowedDate: item.borrowedDate,
+                status: 'Pending',
+                borrowedIds: [],
+            };
+        }
+
+        if (item.status === 'Pending') {
+            borrowedByName[item.name].totalAmount += item.amount;
+            borrowedByName[item.name].borrowedIds.push(item.id);
+            if (new Date(item.borrowedDate) > new Date(borrowedByName[item.name].lastBorrowedDate)) {
+                borrowedByName[item.name].lastBorrowedDate = item.borrowedDate;
+            }
+        }
+    }
+
+    const aggregated = Object.values(borrowedByName).filter(l => l.totalAmount > 0);
+
+    const repaid = borrowed.filter(l => l.status === 'Repaid');
+    const repaidPeople = new Set(repaid.map(l => l.name));
+
+    for (const person of repaidPeople) {
+        if (!aggregated.some(l => l.name === person)) {
+            const personBorrowed = borrowed.filter(l => l.name === person);
+            const lastRepaid = personBorrowed.sort((a,b) => new Date(b.borrowedDate).getTime() - new Date(a.borrowedDate).getTime())[0];
+            aggregated.push({
+                name: person,
+                totalAmount: 0,
+                lastBorrowedDate: lastRepaid.borrowedDate,
+                status: 'Repaid',
+                borrowedIds: []
+            });
+        }
+    }
+
+    return aggregated.sort((a,b) => new Date(b.lastBorrowedDate).getTime() - new Date(a.lastBorrowedDate).getTime());
+}
+
+export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status'>): Promise<Borrowed> {
+    const newBorrowed: Borrowed = {
+        ...item,
+        id: (borrowed.length + 1).toString(),
+        status: 'Pending',
+    };
+    borrowed.unshift(newBorrowed);
+    return newBorrowed;
+}
+
+export async function updateBorrowedStatus(name: string, status: 'Pending' | 'Repaid'): Promise<number | null> {
+    let totalRepaidAmount = 0;
+    let itemFound = false;
+
+    borrowed.forEach(item => {
+        if (item.name === name && item.status === 'Pending' && status === 'Repaid') {
+            item.status = status;
+            totalRepaidAmount += item.amount;
+            itemFound = true;
+        }
+    });
+
+    return itemFound ? totalRepaidAmount : null;
 }

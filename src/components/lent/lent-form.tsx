@@ -1,4 +1,3 @@
-
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,7 +41,7 @@ export default function LentForm() {
         title: "Success",
         description: `Successfully added loan entry.`,
       });
-      form.reset();
+      form.reset({ name: "", amount: "" as any, lentDate: "" });
     } catch (error) {
       toast({
         variant: "destructive",
@@ -75,7 +74,7 @@ export default function LentForm() {
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <FormControl>
-                <Input type="number" placeholder="e.g. 100.00" {...field} />
+                <Input type="number" placeholder="e.g. 100.00" {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -88,7 +87,7 @@ export default function LentForm() {
             <FormItem>
               <FormLabel>Lent Date</FormLabel>
               <FormControl>
-                <Input type="date" {...field} />
+                <Input type="date" {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -22,3 +22,19 @@ export type AggregatedLoan = {
   status: 'Pending' | 'Repaid';
   loanIds: string[];
 }
+
+export type Borrowed = {
+    id: string;
+    name: string;
+    amount: number;
+    borrowedDate: string;
+    status: 'Pending' | 'Repaid';
+};
+
+export type AggregatedBorrowed = {
+    name: string;
+    totalAmount: number;
+    lastBorrowedDate: string;
+    status: 'Pending' | 'Repaid';
+    borrowedIds: string[];
+}

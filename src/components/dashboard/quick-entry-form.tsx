@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { addTransactionAction } from "@/app/actions";
 
@@ -35,13 +34,13 @@ const formSchema = z.object({
 const incomeCategories = ["Salary", "Freelance", "Investment", "Gift", "Other"];
 const expenseCategories = ["Groceries", "Rent", "Transport", "Utilities", "Entertainment", "Other"];
 
-export default function QuickEntryForm() {
+export default function QuickEntryForm({type}: {type: 'income' | 'expense'}) {
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      type: "expense",
+      type: type,
       amount: undefined,
       category: "",
       notes: "",
@@ -55,8 +54,7 @@ export default function QuickEntryForm() {
         title: "Success",
         description: `Successfully added ${values.type}.`,
       });
-      form.reset();
-      form.setValue('type', values.type);
+      form.reset({type: values.type, amount: undefined, category: "", notes: ""});
     } catch (error) {
       toast({
         variant: "destructive",
@@ -66,21 +64,13 @@ export default function QuickEntryForm() {
     }
   }
 
-  const type = form.watch("type");
+  const categories = type === 'income' ? incomeCategories : expenseCategories;
+  const categoryLable = type === 'income' ? 'Source' : 'Category';
+  const categoryPlaceholder = type === 'income' ? 'Select an income source' : 'Select an expense category';
 
   return (
-    <Tabs 
-        defaultValue="expense" 
-        className="w-full"
-        onValueChange={(value) => form.setValue('type', value as 'income' | 'expense')}
-    >
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="expense">Expense</TabsTrigger>
-        <TabsTrigger value="income">Income</TabsTrigger>
-      </TabsList>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-          <TabsContent value="expense" className="mt-0 space-y-4">
              <FormField
               control={form.control}
               name="amount"
@@ -88,7 +78,7 @@ export default function QuickEntryForm() {
                 <FormItem>
                   <FormLabel>Amount</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 50.00" {...field} />
+                    <Input type="number" placeholder="e.g. 50.00" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -99,57 +89,21 @@ export default function QuickEntryForm() {
               name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
+                  <FormLabel>{categoryLable}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select an expense category" />
+                        <SelectValue placeholder={categoryPlaceholder} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {expenseCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                      {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          </TabsContent>
-          <TabsContent value="income" className="mt-0 space-y-4">
-             <FormField
-              control={form.control}
-              name="amount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Amount</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 1000.00" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Source</FormLabel>
-                   <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an income source" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {incomeCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </TabsContent>
            <FormField
               control={form.control}
               name="notes"
@@ -157,7 +111,7 @@ export default function QuickEntryForm() {
                 <FormItem>
                   <FormLabel>Notes (Optional)</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Add a short note..." {...field} />
+                    <Textarea placeholder="Add a short note..." {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -168,6 +122,5 @@ export default function QuickEntryForm() {
           </Button>
         </form>
       </Form>
-    </Tabs>
   );
 }

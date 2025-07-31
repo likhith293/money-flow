@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { addTransaction, addLoan, updateLoanStatus } from "@/lib/data";
+import { addTransaction, addLoan, updateLoanStatus, addBorrowed, updateBorrowedStatus } from "@/lib/data";
 
 const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
@@ -27,7 +27,18 @@ const loanSchema = z.object({
 export async function addLoanAction(data: z.infer<typeof loanSchema>) {
   const validatedData = loanSchema.parse(data);
   await addLoan(validatedData);
+  
+  // Deduct from balance
+  await addTransaction({
+      type: 'expense',
+      amount: validatedData.amount,
+      category: 'Loan Lent',
+      notes: `Lent to ${validatedData.name}`,
+  });
+
+  revalidatePath("/");
   revalidatePath("/lent");
+  revalidatePath("/expenses");
 }
 
 export async function updateLoanStatusAction(name: string, status: 'Pending' | 'Repaid') {
@@ -45,4 +56,44 @@ export async function updateLoanStatusAction(name: string, status: 'Pending' | '
     }
     
     revalidatePath("/lent");
+}
+
+const borrowedSchema = z.object({
+    name: z.string().min(1, "Name is required"),
+    amount: z.coerce.number().positive("Amount must be positive"),
+    borrowedDate: z.string().min(1, "Borrowed date is required"),
+});
+
+export async function addBorrowedAction(data: z.infer<typeof borrowedSchema>) {
+    const validatedData = borrowedSchema.parse(data);
+    await addBorrowed(validatedData);
+
+    // Add to balance
+    await addTransaction({
+        type: 'income',
+        amount: validatedData.amount,
+        category: 'Loan Borrowed',
+        notes: `Borrowed from ${validatedData.name}`,
+    });
+
+    revalidatePath("/");
+    revalidatePath("/borrowed");
+    revalidatePath("/income");
+}
+
+export async function updateBorrowedStatusAction(name: string, status: 'Pending' | 'Repaid') {
+    const repaidAmount = await updateBorrowedStatus(name, status);
+
+    if (status === 'Repaid' && repaidAmount) {
+        await addTransaction({
+            type: 'expense',
+            amount: repaidAmount,
+            category: 'Loan Repaid',
+            notes: `Repaid to ${name}`,
+        });
+        revalidatePath("/");
+        revalidatePath("/expenses");
+    }
+
+    revalidatePath("/borrowed");
 }

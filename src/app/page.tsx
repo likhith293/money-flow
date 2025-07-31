@@ -7,7 +7,6 @@ import {
 } from "@/components/ui/card"
 import { getTransactions, getSummary, getMonthlySummary } from "@/lib/data";
 import SummaryCard from "@/components/dashboard/summary-card";
-import QuickEntryForm from "@/components/dashboard/quick-entry-form";
 import RecentTransactions from "@/components/dashboard/recent-transactions";
 import { Scale, TrendingUp, TrendingDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
@@ -15,7 +14,7 @@ import MonthlySummaryChart from "@/components/dashboard/monthly-summary-chart";
 
 export default async function DashboardPage() {
   const { totalIncome, totalExpenses, balance } = await getSummary();
-  const recentTransactions = await getTransactions({ limit: 5 });
+  const recentTransactions = await getTransactions({ limit: 10 });
   const monthlySummary = await getMonthlySummary();
 
   return (
@@ -41,7 +40,7 @@ export default async function DashboardPage() {
           description="Your current financial balance."
         />
       </div>
-      <div className="grid gap-4 md:grid-cols-1">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Monthly Summary</CardTitle>
@@ -53,20 +52,7 @@ export default async function DashboardPage() {
             <MonthlySummaryChart data={monthlySummary} />
           </CardContent>
         </Card>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Quick Entry</CardTitle>
-            <CardDescription>
-              Quickly add a new income or expense entry.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <QuickEntryForm />
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-4">
+        <Card>
           <CardHeader>
             <CardTitle>Recent Transactions</CardTitle>
             <CardDescription>
