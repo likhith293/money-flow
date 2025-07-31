@@ -95,7 +95,8 @@ export default function LentTable({ loans }: LentTableProps) {
             )}
             {loans.map((loan) => (
                 <React.Fragment key={loan.name}>
-                  <Collapsible asChild key={loan.name} open={openCollapsibles[loan.name] || false} onOpenChange={(open) => handleCollapsibleOpenChange(loan.name, open)}>
+                  <Collapsible asChild open={openCollapsibles[loan.name] || false} onOpenChange={(open) => handleCollapsibleOpenChange(loan.name, open)}>
+                    <>
                     <CollapsibleTrigger asChild>
                         <TableRow className="cursor-pointer">
                             <TableCell>
@@ -127,8 +128,6 @@ export default function LentTable({ loans }: LentTableProps) {
                             </TableCell>
                         </TableRow>
                     </CollapsibleTrigger>
-                  </Collapsible>
-                  <Collapsible asChild key={`${loan.name}-content`} open={openCollapsibles[loan.name] || false} onOpenChange={(open) => handleCollapsibleOpenChange(loan.name, open)}>
                     <CollapsibleContent asChild>
                        <tr className="bg-muted/50">
                             <TableCell colSpan={7} className="p-0">
@@ -160,6 +159,7 @@ export default function LentTable({ loans }: LentTableProps) {
                             </TableCell>
                         </tr>
                     </CollapsibleContent>
+                    </>
                   </Collapsible>
                 </React.Fragment>
             ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -15,14 +16,24 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { addLoanAction } from "@/app/actions";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { cn } from "@/lib/utils";
+import { CalendarIcon, Check, ChevronsUpDown } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
+import { Calendar } from "../ui/calendar";
+import { format } from "date-fns";
 
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required." }),
   amount: z.coerce.number().positive({ message: "Amount must be positive." }),
-  lentDate: z.string().min(1, { message: "Lent date is required." }),
+  lentDate: z.date({ required_error: "Lent date is required." }),
 });
 
-export default function LentForm() {
+interface LentFormProps {
+    existingNames: string[];
+}
+
+export default function LentForm({ existingNames }: LentFormProps) {
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -30,18 +41,21 @@ export default function LentForm() {
     defaultValues: {
       name: "",
       amount: "" as any,
-      lentDate: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await addLoanAction(values);
+      const submissionData = {
+          ...values,
+          lentDate: format(values.lentDate, 'yyyy-MM-dd')
+      }
+      await addLoanAction(submissionData);
       toast({
         title: "Success",
         description: `Successfully added loan entry.`,
       });
-      form.reset({ name: "", amount: "" as any, lentDate: "" });
+      form.reset({ name: "", amount: "" as any, lentDate: undefined });
     } catch (error) {
       toast({
         variant: "destructive",
@@ -58,11 +72,57 @@ export default function LentForm() {
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="flex flex-col">
               <FormLabel>Person's Name</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g. John Doe" {...field} />
-              </FormControl>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <FormControl>
+                        <Button
+                            variant="outline"
+                            role="combobox"
+                            className={cn(
+                            "w-full justify-between",
+                            !field.value && "text-muted-foreground"
+                            )}
+                        >
+                            {field.value || "Select or type a name"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                        </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput placeholder="Search name or add new..." />
+                             <CommandList>
+                                <CommandEmpty onSelect={() => {
+                                    const input = document.querySelector<HTMLInputElement>(`input[aria-label="Command"]`)?.value;
+                                    form.setValue("name", input || "");
+                                }}>
+                                    No name found. Add as new.
+                                </CommandEmpty>
+                                <CommandGroup>
+                                {existingNames.map((name) => (
+                                    <CommandItem
+                                    value={name}
+                                    key={name}
+                                    onSelect={() => {
+                                        form.setValue("name", name)
+                                    }}
+                                    >
+                                    <Check
+                                        className={cn(
+                                        "mr-2 h-4 w-4",
+                                        name === field.value ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {name}
+                                    </CommandItem>
+                                ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
               <FormMessage />
             </FormItem>
           )}
@@ -84,12 +144,40 @@ export default function LentForm() {
           control={form.control}
           name="lentDate"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Lent Date</FormLabel>
-              <FormControl>
-                <Input type="date" {...field} value={field.value ?? ''} />
-              </FormControl>
-              <FormMessage />
+             <FormItem className="flex flex-col">
+                <FormLabel>Lent Date</FormLabel>
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <FormControl>
+                        <Button
+                        variant={"outline"}
+                        className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                        )}
+                        >
+                        {field.value ? (
+                            format(field.value, "PPP")
+                        ) : (
+                            <span>Pick a date</span>
+                        )}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                    </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                           date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                    />
+                    </PopoverContent>
+                </Popover>
+                <FormMessage />
             </FormItem>
           )}
         />
