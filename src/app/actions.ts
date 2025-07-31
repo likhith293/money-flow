@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { addTransaction, addLoan, addRepayment, addBorrowed, updateBorrowedStatus } from "@/lib/data";
+import { addTransaction, addLoan, addRepayment, addBorrowed, updateBorrowedStatus, updateTransaction, deleteTransaction } from "@/lib/data";
 
 const transactionSchema = z.object({
+  id: z.string().optional(),
   type: z.enum(["income", "expense"]),
   amount: z.coerce.number().positive(),
   category: z.string().min(1),
@@ -19,6 +20,23 @@ export async function addTransactionAction(data: z.infer<typeof transactionSchem
   revalidatePath("/");
   revalidatePath(`/${validatedData.type}s`);
 }
+
+export async function updateTransactionAction(data: z.infer<typeof transactionSchema>) {
+    const validatedData = transactionSchema.parse(data);
+    if (!validatedData.id) {
+        throw new Error("Transaction ID is required for an update.");
+    }
+    await updateTransaction(validatedData.id, validatedData);
+    revalidatePath("/");
+    revalidatePath(`/${validatedData.type}s`);
+}
+
+export async function deleteTransactionAction(id: string, type: 'income' | 'expense') {
+    await deleteTransaction(id);
+    revalidatePath("/");
+    revalidatePath(`/${type}s`);
+}
+
 
 const loanSchema = z.object({
   name: z.string().min(1, "Name is required"),

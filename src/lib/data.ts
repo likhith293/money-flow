@@ -41,7 +41,7 @@ export async function getTransactions(options?: { type?: 'income' | 'expense', l
 export async function addTransaction(transaction: Omit<Transaction, 'id' | 'date'> & { date?: string }): Promise<Transaction> {
   const newTransaction: Transaction = {
     ...transaction,
-    id: `t${transactions.length + 1}`,
+    id: `t${Date.now()}`,
     date: transaction.date || new Date().toISOString().split('T')[0],
   };
    if (newTransaction.type === 'income' && !newTransaction.status) {
@@ -49,6 +49,18 @@ export async function addTransaction(transaction: Omit<Transaction, 'id' | 'date
   }
   transactions.unshift(newTransaction);
   return newTransaction;
+}
+
+export async function updateTransaction(id: string, data: Partial<Omit<Transaction, 'id'>>): Promise<Transaction | null> {
+    const index = transactions.findIndex(t => t.id === id);
+    if (index === -1) return null;
+
+    transactions[index] = { ...transactions[index], ...data };
+    return transactions[index];
+}
+
+export async function deleteTransaction(id: string): Promise<void> {
+    transactions = transactions.filter(t => t.id !== id);
 }
 
 export async function getSummary() {
@@ -177,7 +189,7 @@ export async function getAggregatedLoans(): Promise<AggregatedLoan[]> {
 export async function addLoan(loan: Omit<Loan, 'id' | 'status' | 'repayments'>): Promise<Loan> {
   const newLoan: Loan = {
     ...loan,
-    id: `l${loans.length + 1}`,
+    id: `l${Date.now()}`,
     status: 'Pending',
     repayments: [],
   };
@@ -209,7 +221,7 @@ export async function addRepayment(loanId: string, repaymentAmount: number, repa
     }
 
     const newRepayment: Repayment = {
-        id: `r${loan.repayments.length + 1}`,
+        id: `r${Date.now()}`,
         amount: repaymentAmount,
         date: repaymentDate,
     };
@@ -271,7 +283,7 @@ export async function getAggregatedBorrowed(): Promise<AggregatedBorrowed[]> {
     for (const person of repaidPeople) {
         if (!aggregated.some(l => l.name === person)) {
             const personBorrowed = borrowed.filter(l => l.name === person);
-            const lastRepaid = personBorrowed.sort((a,b) => new Date(b.borrowedDate).getTime() - new Date(a.borrowedDate).getTime())[0];
+            const lastRepaid = personBorrowed.sort((a,b) => new Date(b.borrowedDate).getTime() - new Date(a.lastBorrowedDate).getTime())[0];
             aggregated.push({
                 name: person,
                 totalAmount: 0,
@@ -288,7 +300,7 @@ export async function getAggregatedBorrowed(): Promise<AggregatedBorrowed[]> {
 export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status'>): Promise<Borrowed> {
     const newBorrowed: Borrowed = {
         ...item,
-        id: `b${borrowed.length + 1}`,
+        id: `b${Date.now()}`,
         status: 'Pending',
     };
     borrowed.unshift(newBorrowed);

@@ -11,9 +11,24 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
-import QuickEntryForm from "../dashboard/quick-entry-form";
+import TransactionForm from "@/components/transactions/transaction-form";
 import { Separator } from "../ui/separator";
 import { formatCurrency, cn } from "@/lib/utils";
+import { Button } from "../ui/button";
+import { Pencil, Trash2 } from "lucide-react";
+import { deleteTransactionAction } from "@/app/actions";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 interface IncomeCalendarProps {
     allTransactions: Transaction[];
@@ -22,7 +37,10 @@ interface IncomeCalendarProps {
 export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps) {
     const [month, setMonth] = React.useState(new Date());
     const [selectedDate, setSelectedDate] = React.useState<Date | undefined>();
-    const [isDialogOpen, setDialogOpen] = React.useState(false);
+    const [isFormOpen, setFormOpen] = React.useState(false);
+    const [selectedTransaction, setSelectedTransaction] = React.useState<Transaction | undefined>();
+    const { toast } = useToast();
+
 
     const incomeTransactions = React.useMemo(() => {
         return allTransactions.filter(t => t.type === 'income');
@@ -62,14 +80,42 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
     const handleDateSelect = (date: Date | undefined) => {
         if (!date) return;
         setSelectedDate(startOfDay(date));
-        setDialogOpen(true);
+        setFormOpen(true);
+        setSelectedTransaction(undefined);
     }
+    
+    const handleEdit = (transaction: Transaction) => {
+        setSelectedTransaction(transaction);
+        setSelectedDate(startOfDay(new Date(transaction.date)));
+        setFormOpen(true);
+    };
+
+    const handleDelete = async (id: string) => {
+        try {
+            await deleteTransactionAction(id, 'income');
+            toast({ title: "Success", description: "Transaction deleted successfully." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Error", description: "Failed to delete transaction." });
+        }
+    };
+
 
     const entriesForSelectedDate = selectedDate ? incomeTransactions.filter(t => isEqual(startOfDay(new Date(t.date)), selectedDate)) : [];
     
+    const isEditing = !!selectedTransaction;
+    const dialogTitle = isEditing ? `Edit Income for ${selectedDate ? format(selectedDate, 'PPP') : ''}` : `Income for ${selectedDate ? format(selectedDate, 'PPP') : ''}`;
+    const dialogDescription = isEditing ? 'Update the details of your income entry.' : (entriesForSelectedDate.length > 0 ? 'View existing entries or add a new one.' : 'Add a new income entry for this date.');
+
+
     return (
         <div className="w-full">
-            <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
+            <Dialog open={isFormOpen} onOpenChange={(isOpen) => {
+                 setFormOpen(isOpen);
+                 if (!isOpen) {
+                     setSelectedTransaction(undefined);
+                     setSelectedDate(undefined);
+                 }
+            }}>
                 <Calendar
                     mode="single"
                     onSelect={handleDateSelect}
@@ -104,25 +150,49 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
                 />
                  <DialogContent className="max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Income for {selectedDate ? format(selectedDate, 'PPP') : '...'}</DialogTitle>
+                        <DialogTitle>{dialogTitle}</DialogTitle>
                          <DialogDescription>
-                            {entriesForSelectedDate.length > 0 ? 'View existing entries or add a new one.' : 'Add a new income entry for this date.'}
+                            {dialogDescription}
                         </DialogDescription>
                     </DialogHeader>
 
-                    {entriesForSelectedDate.length > 0 && (
+                     {selectedDate && !isEditing && entriesForSelectedDate.length > 0 && (
                         <div className="space-y-4">
                             <h4 className="font-semibold text-sm">Existing Entries:</h4>
                              <div className="space-y-2">
                                 {entriesForSelectedDate.map(entry => (
                                     <div key={entry.id} className="flex justify-between items-center text-sm p-2 rounded-md bg-muted/50">
-                                        <div>
+                                        <div className="flex-1">
                                             <p className="font-medium">{entry.category}</p>
                                             <p className="text-xs text-muted-foreground">{entry.notes || 'No notes'}</p>
                                         </div>
-                                        <div className="text-right">
+                                        <div className="text-right pr-2">
                                             <p className={cn("font-semibold", entry.status === 'Paid' ? 'text-green-500' : 'text-yellow-500')}>{formatCurrency(entry.amount)}</p>
                                             <p className="text-xs text-muted-foreground">{entry.status}</p>
+                                        </div>
+                                         <div className="flex items-center gap-2">
+                                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(entry)}>
+                                                <Pencil className="h-4 w-4" />
+                                            </Button>
+                                            <AlertDialog>
+                                              <AlertDialogTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500 hover:text-red-600">
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                              </AlertDialogTrigger>
+                                              <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                  <AlertDialogDescription>
+                                                    This action cannot be undone. This will permanently delete this transaction.
+                                                  </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                  <AlertDialogAction onClick={() => handleDelete(entry.id)}>Delete</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                              </AlertDialogContent>
+                                            </AlertDialog>
                                         </div>
                                     </div>
                                 ))}
@@ -133,13 +203,15 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
                     
                     {selectedDate && (
                          <div>
-                            <h4 className="font-semibold text-sm mb-2">Add New Entry:</h4>
-                            <QuickEntryForm 
+                            <h4 className="font-semibold text-sm mb-2">{isEditing ? 'Edit Entry:' : 'Add New Entry:'}</h4>
+                            <TransactionForm 
                                 type="income" 
+                                transaction={selectedTransaction}
                                 date={format(selectedDate, 'yyyy-MM-dd')}
                                 onSuccess={() => {
-                                    setDialogOpen(false);
+                                    setFormOpen(false);
                                     setSelectedDate(undefined);
+                                    setSelectedTransaction(undefined);
                                 }}
                             />
                         </div>

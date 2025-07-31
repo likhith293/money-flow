@@ -1,7 +1,7 @@
 import { getTransactions, getExpenseByCategory } from "@/lib/data";
 import TransactionsTable from "@/components/transactions/transactions-table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import QuickEntryForm from "@/components/dashboard/quick-entry-form";
+import TransactionForm from "@/components/transactions/transaction-form";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import CategoryChart from "@/components/transactions/category-chart";
 
@@ -24,7 +24,7 @@ export default async function ExpensesPage() {
                   </AccordionTrigger>
                   <AccordionContent>
                     <CardContent>
-                      <QuickEntryForm type="expense" />
+                      <TransactionForm type="expense" />
                     </CardContent>
                   </AccordionContent>
                 </Card>

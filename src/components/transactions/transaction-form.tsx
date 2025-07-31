@@ -23,10 +23,12 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { addTransactionAction } from "@/app/actions";
+import { addTransactionAction, updateTransactionAction } from "@/app/actions";
 import { useEffect } from "react";
+import { Transaction } from "@/lib/types";
 
 const formSchema = z.object({
+  id: z.string().optional(),
   type: z.enum(["income", "expense"]),
   amount: z.coerce.number().positive({ message: "Amount must be positive." }),
   category: z.string().min(1, { message: "Category is required." }),
@@ -38,55 +40,71 @@ const formSchema = z.object({
 const incomeCategories = ["Salary", "Freelance", "Investment", "Gift", "Consulting", "Other"];
 const expenseCategories = ["Groceries", "Rent", "Transport", "Utilities", "Entertainment", "Other"];
 
-interface QuickEntryFormProps {
+interface TransactionFormProps {
     type: 'income' | 'expense';
+    transaction?: Transaction;
     date?: string;
     onSuccess?: () => void;
 }
 
-export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormProps) {
+export default function TransactionForm({type, transaction, date, onSuccess}: TransactionFormProps) {
   const { toast } = useToast();
+  const isEditMode = !!transaction;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      type: type,
-      amount: "" as any,
-      category: "",
-      date: date || new Date().toISOString().split("T")[0],
-      notes: "",
-      status: type === 'income' ? 'Paid' : undefined,
+      id: transaction?.id || undefined,
+      type: transaction?.type || type,
+      amount: transaction?.amount || "" as any,
+      category: transaction?.category || "",
+      date: date || transaction?.date || new Date().toISOString().split("T")[0],
+      notes: transaction?.notes || "",
+      status: transaction?.status || (type === 'income' ? 'Paid' : undefined),
     },
   });
 
   useEffect(() => {
-    if (date) {
-      form.setValue("date", date);
+    if (transaction) {
+      form.reset({
+        id: transaction.id,
+        type: transaction.type,
+        amount: transaction.amount,
+        category: transaction.category,
+        date: transaction.date,
+        notes: transaction.notes || "",
+        status: transaction.status,
+      });
+    } else if (date) {
+        form.setValue("date", date)
     }
-  }, [date, form]);
+  }, [transaction, date, form]);
 
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    const action = isEditMode ? updateTransactionAction : addTransactionAction;
+    const actionName = isEditMode ? 'updated' : 'added';
     try {
-      await addTransactionAction(values);
+      await action(values);
       toast({
         title: "Success",
-        description: `Successfully added ${values.type}.`,
+        description: `Successfully ${actionName} ${values.type}.`,
       });
-      form.reset({
-          type: values.type, 
-          amount: "" as any, 
-          category: "", 
-          date: values.date, 
-          notes: "",
-          status: type === 'income' ? 'Paid' : undefined,
-      });
+      if (!isEditMode) {
+          form.reset({
+              ...values, 
+              amount: "" as any, 
+              category: "", 
+              notes: "",
+              status: type === 'income' ? 'Paid' : undefined,
+          });
+      }
       if(onSuccess) onSuccess();
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to add transaction.",
+        description: `Failed to ${isEditMode ? 'update' : 'add'} transaction.`,
       });
     }
   }
@@ -137,7 +155,7 @@ export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormPr
                     <FormItem>
                     <FormLabel>Date</FormLabel>
                     <FormControl>
-                        <Input type="date" {...field} value={field.value ?? ""} readOnly={!!date} />
+                        <Input type="date" {...field} value={field.value ?? ""} readOnly={!!date && !isEditMode} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -162,7 +180,7 @@ export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormPr
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{categoryLable}</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder={categoryPlaceholder} />
@@ -190,7 +208,7 @@ export default function QuickEntryForm({type, date, onSuccess}: QuickEntryFormPr
               )}
             />
           <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Adding..." : `Add ${type}`}
+            {form.formState.isSubmitting ? (isEditMode ? 'Updating...' : 'Adding...') : (isEditMode ? `Update ${type}` : `Add ${type}`)}
           </Button>
         </form>
       </Form>
