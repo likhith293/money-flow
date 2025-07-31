@@ -89,14 +89,17 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
                         ),
                         day_selected: "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
                         day_today: "bg-accent text-accent-foreground",
+                        day_mixed: "day-mixed-gradient",
                     }}
                     modifiers={{
-                        paid: [...paidDates, ...mixedDates],
+                        paid: paidDates,
                         worked: workedButUnpaidDates,
+                        mixed: mixedDates,
                     }}
                     modifiersClassNames={{
                         paid: "bg-primary/80 text-primary-foreground",
                         worked: "bg-primary/20",
+                        mixed: "day-mixed-gradient text-primary-foreground",
                     }}
                 />
                  <DialogContent className="max-h-[90vh] overflow-y-auto">
