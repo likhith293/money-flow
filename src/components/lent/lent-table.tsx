@@ -13,7 +13,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, ChevronDown, ChevronRight, PlusCircle, MinusCircle } from "lucide-react";
 import { AggregatedLoan } from "@/lib/types";
 import { formatCurrency, cn } from "@/lib/utils";
 import RepaymentForm from "./repayment-form";
@@ -31,11 +30,6 @@ interface LentTableProps {
 }
 
 export default function LentTable({ loans }: LentTableProps) {
-  const [expandedRows, setExpandedRows] = React.useState<Record<string, boolean>>({});
-
-  const toggleRow = (name: string) => {
-    setExpandedRows(prev => ({ ...prev, [name]: !prev[name] }));
-  };
   
   const getStatusBadgeClass = (status: string) => {
     switch (status) {
@@ -53,15 +47,15 @@ export default function LentTable({ loans }: LentTableProps) {
     <Card>
       <CardHeader>
         <CardTitle>Lent Money</CardTitle>
-        <CardDescription>A list of money you've lent to others. Click the arrow to see transaction history.</CardDescription>
+        <CardDescription>A summary of money you've lent to others.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead />
               <TableHead>Name</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Last Transaction Date</TableHead>
               <TableHead className="text-right">Total Lent</TableHead>
               <TableHead className="text-right">Remaining</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -76,25 +70,21 @@ export default function LentTable({ loans }: LentTableProps) {
               </TableRow>
             )}
             {loans.map((loan) => (
-              <React.Fragment key={loan.name}>
-                <TableRow>
-                  <TableCell>
-                    <Button variant="ghost" size="icon" onClick={() => toggleRow(loan.name)}>
-                      {expandedRows[loan.name] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                    </Button>
-                  </TableCell>
-                  <TableCell>{loan.name}</TableCell>
-                  <TableCell>
-                    <Badge variant={'outline'} className={cn(getStatusBadgeClass(loan.status))}>
-                      {loan.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">{formatCurrency(loan.totalAmount)}</TableCell>
-                  <TableCell className="text-right font-semibold">{formatCurrency(loan.remainingAmount)}</TableCell>
-                  <TableCell className="text-right">
+              <TableRow key={loan.name}>
+                <TableCell>{loan.name}</TableCell>
+                <TableCell>
+                  <Badge variant={'outline'} className={cn(getStatusBadgeClass(loan.status))}>
+                    {loan.status}
+                  </Badge>
+                </TableCell>
+                <TableCell>{new Date(loan.lastLentDate).toLocaleDateString()}</TableCell>
+                <TableCell className="text-right">{formatCurrency(loan.totalAmount)}</TableCell>
+                <TableCell className="text-right font-semibold">{formatCurrency(loan.remainingAmount)}</TableCell>
+                <TableCell className="text-right">
+                  {loan.status !== 'Repaid' && (
                     <Dialog>
                        <DialogTrigger asChild>
-                         <Button variant="outline" size="sm" disabled={loan.status === 'Repaid'}>Add Repayment</Button>
+                         <Button variant="outline" size="sm">Add Repayment</Button>
                        </DialogTrigger>
                        <DialogContent>
                          <DialogHeader>
@@ -103,45 +93,9 @@ export default function LentTable({ loans }: LentTableProps) {
                          <RepaymentForm person={loan} />
                        </DialogContent>
                      </Dialog>
-                  </TableCell>
-                </TableRow>
-                {expandedRows[loan.name] && (
-                   <TableRow>
-                    <TableCell colSpan={6} className="p-0">
-                      <div className="p-4 bg-muted/50">
-                        <h4 className="font-semibold mb-2 ml-4">Transaction History for {loan.name}</h4>
-                         <Table>
-                           <TableHeader>
-                             <TableRow>
-                               <TableHead>Date</TableHead>
-                               <TableHead>Type</TableHead>
-                               <TableHead className="text-right">Amount</TableHead>
-                             </TableRow>
-                           </TableHeader>
-                           <TableBody>
-                            {loan.loans.flatMap(l => ([
-                                { type: 'Lent', date: l.lentDate, amount: l.amount, id: l.id },
-                                ...(l.repayments || []).map(r => ({ type: 'Repayment', date: r.date, amount: r.amount, id: r.id }))
-                            ])).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                            .map((tx, index) => (
-                               <TableRow key={`${tx.id}-${index}`}>
-                                <TableCell>{new Date(tx.date).toLocaleDateString()}</TableCell>
-                                <TableCell>
-                                  <span className={cn("flex items-center gap-2", tx.type === 'Lent' ? 'text-red-400' : 'text-green-400')}>
-                                      {tx.type === 'Lent' ? <MinusCircle className="h-4 w-4"/> : <PlusCircle className="h-4 w-4" />}
-                                      {tx.type}
-                                  </span>
-                                </TableCell>
-                                <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
-                               </TableRow>
-                            ))}
-                           </TableBody>
-                         </Table>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </React.Fragment>
+                  )}
+                </TableCell>
+              </TableRow>
             ))}
           </TableBody>
         </Table>
