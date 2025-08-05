@@ -65,7 +65,7 @@ export async function getTransactions(options?: { type?: 'income' | 'expense', l
   return filteredTransactions;
 }
 
-export async function addTransaction(transaction: Omit<Transaction, 'id' | 'date'> & { date?: string }): Promise<Transaction> {
+export async function addTransaction(transaction: Omit<Transaction, 'id'>): Promise<Transaction> {
   const newTransaction: Transaction = {
     ...transaction,
     id: `t${Date.now()}`,
@@ -74,7 +74,7 @@ export async function addTransaction(transaction: Omit<Transaction, 'id' | 'date
    if (newTransaction.type === 'income' && !newTransaction.status) {
     newTransaction.status = 'Paid'; // Default to Paid if not provided
   }
-  transactions.unshift(newTransaction);
+  transactions = [newTransaction, ...transactions];
   return newTransaction;
 }
 
@@ -514,5 +514,7 @@ export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
     
     recurringPayments[paymentIndex].nextPaymentDate = nextDate.toISOString().split('T')[0];
 }
+
+    
 
     
