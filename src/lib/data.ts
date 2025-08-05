@@ -1,3 +1,4 @@
+
 import type { Transaction, Loan, AggregatedLoan, Borrowed, AggregatedBorrowed, Repayment, SavingsGoal, RecurringPayment } from './types';
 import { eachDayOfInterval, format, subDays, startOfDay, addMonths, addYears } from 'date-fns';
 
@@ -111,17 +112,12 @@ export async function getSummary() {
         return acc + l.amount - repaidAmount;
     }, 0);
     
-    const allLentTransactions = transactions.filter(t => t.source === 'Loan Lent').reduce((acc, t) => acc + t.amount, 0);
-
-
     const totalBorrowed = borrowed.reduce((acc, b) => {
         const repaidAmount = b.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0;
         return acc + b.amount - repaidAmount;
     }, 0);
-    const allBorrowedTransactions = transactions.filter(t => t.source === 'Loan Borrowed').reduce((acc,t) => acc + t.amount, 0);
 
-    const balance = (totalIncome + allBorrowedTransactions) - (totalExpenses + allLentTransactions);
-
+    const balance = totalIncome - totalExpenses;
 
     return { totalIncome, totalExpenses, balance, totalLent, totalBorrowed };
 }
@@ -518,5 +514,3 @@ export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
     
     recurringPayments[paymentIndex].nextPaymentDate = nextDate.toISOString().split('T')[0];
 }
-
-    
