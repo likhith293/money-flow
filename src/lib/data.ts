@@ -74,7 +74,7 @@ export async function addTransaction(transaction: Omit<Transaction, 'id'>): Prom
    if (newTransaction.type === 'income' && !newTransaction.status) {
     newTransaction.status = 'Paid'; // Default to Paid if not provided
   }
-  transactions = [newTransaction, ...transactions];
+  transactions.unshift(newTransaction);
   return newTransaction;
 }
 
@@ -514,7 +514,3 @@ export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
     
     recurringPayments[paymentIndex].nextPaymentDate = nextDate.toISOString().split('T')[0];
 }
-
-    
-
-    

@@ -39,13 +39,14 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { getTransactions } from "@/lib/data";
-import { differenceInDays, isPast, isToday } from "date-fns";
+import { differenceInDays, isBefore, startOfDay } from "date-fns";
 
 interface RecurringPaymentsTableProps {
   payments: RecurringPayment[];
+  title: string;
 }
 
-export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTableProps) {
+export default function RecurringPaymentsTable({ payments, title }: RecurringPaymentsTableProps) {
   const [isFormOpen, setFormOpen] = React.useState(false);
   const [selectedPayment, setSelectedPayment] = React.useState<RecurringPayment | undefined>();
   const [openCollapsibles, setOpenCollapsibles] = React.useState<Record<string, boolean>>({});
@@ -96,22 +97,12 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
     setSelectedPayment(undefined);
   }
 
-  const getPaymentStatus = (nextPaymentDate: string) => {
-    const date = new Date(nextPaymentDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Compare dates only
-    const paymentDate = new Date(date);
-    paymentDate.setHours(0,0,0,0);
-
-    if (paymentDate < today) {
-        return { text: 'Overdue', color: 'text-red-500', dot: 'bg-red-500' };
-    }
-    const daysDiff = differenceInDays(paymentDate, today);
-
-    if (daysDiff <= 7) {
-        return { text: 'Due Soon', color: 'text-yellow-500', dot: 'bg-yellow-500' };
-    }
-    return { text: 'Scheduled', color: 'text-green-500', dot: 'bg-green-500' };
+  const isDateDueSoon = (dateString: string) => {
+      const date = new Date(dateString);
+      const today = startOfDay(new Date());
+      if (isBefore(date, today)) return true; // Overdue
+      const daysDiff = differenceInDays(date, today);
+      return daysDiff <= 7;
   }
 
   return (
@@ -133,8 +124,8 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Recurring Payments</CardTitle>
-            <CardDescription>A list of your subscriptions and EMIs. Click a row to see payment history.</CardDescription>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>A list of your recurring {title.toLowerCase()}.</CardDescription>
           </div>
           <Button onClick={handleAddNew}>
             <PlusCircle className="mr-2 h-4 w-4" /> Add New
@@ -155,12 +146,10 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
             <TableBody>
               {payments.length === 0 ? (
                 <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">No recurring payments found.</TableCell>
+                    <TableCell colSpan={6} className="h-24 text-center">No recurring {title.toLowerCase()} found.</TableCell>
                 </TableRow>
               ) : (
-                payments.map((payment) => {
-                  const status = getPaymentStatus(payment.nextPaymentDate);
-                  return (
+                payments.map((payment) => (
                   <React.Fragment key={payment.id}>
                     <TableRow 
                       className="cursor-pointer"
@@ -173,11 +162,8 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                       <TableCell>
                         <Badge variant="outline">{payment.category}</Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                           <span className={cn("h-2 w-2 rounded-full", status.dot)}></span>
-                           <span className={status.color}>{new Date(payment.nextPaymentDate).toLocaleDateString()}</span>
-                        </div>
+                      <TableCell className={cn(isDateDueSoon(payment.nextPaymentDate) && "text-red-500")}>
+                        {new Date(payment.nextPaymentDate).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">{formatCurrency(payment.amount)}</TableCell>
                       <TableCell className="text-right">
@@ -256,7 +242,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                         </TableRow>
                     )}
                   </React.Fragment>
-                )})
+                ))
               )}
             </TableBody>
           </Table>
