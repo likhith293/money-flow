@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction } from "@/lib/data";
+import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction, addSavingsGoal } from "@/lib/data";
 
 const transactionSchema = z.object({
   id: z.string().optional(),
@@ -97,4 +97,16 @@ export async function addBorrowedRepaymentAction(data: z.infer<typeof borrowedRe
     revalidatePath("/");
     revalidatePath("/borrowed");
     revalidatePath("/expenses");
+}
+
+const savingsGoalSchema = z.object({
+    name: z.string().min(1, "Goal name is required"),
+    targetAmount: z.coerce.number().positive("Target amount must be positive"),
+    dueDate: z.string().min(1, "Due date is required"),
+});
+
+export async function addSavingsGoalAction(data: z.infer<typeof savingsGoalSchema>) {
+    const validatedData = savingsGoalSchema.parse(data);
+    await addSavingsGoal(validatedData);
+    revalidatePath("/savings");
 }

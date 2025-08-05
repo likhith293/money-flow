@@ -1,4 +1,4 @@
-import type { Transaction, Loan, AggregatedLoan, Borrowed, AggregatedBorrowed, Repayment } from './types';
+import type { Transaction, Loan, AggregatedLoan, Borrowed, AggregatedBorrowed, Repayment, SavingsGoal } from './types';
 import { eachDayOfInterval, format, subDays, startOfDay } from 'date-fns';
 
 // In-memory store for demonstration purposes
@@ -21,6 +21,23 @@ let loans: Loan[] = [
 
 let borrowed: Borrowed[] = [
     { id: 'b1', name: 'Peter Pan', amount: 10000, borrowedDate: new Date(new Date().setDate(new Date().getDate()-20)).toISOString().split('T')[0], status: 'Pending', repayments: [] },
+];
+
+let savingsGoals: SavingsGoal[] = [
+    {
+        id: "sg1",
+        name: "Buy Gold",
+        targetAmount: 50000,
+        savedAmount: 15000,
+        dueDate: "2024-12-31",
+    },
+    {
+        id: "sg2",
+        name: "Vacation Fund",
+        targetAmount: 100000,
+        savedAmount: 75000,
+        dueDate: "2025-06-30",
+    }
 ];
 
 // --- TRANSACTIONS API ---
@@ -73,16 +90,16 @@ export async function getSummary() {
         .reduce((acc, t) => acc + t.amount, 0);
 
     const totalLent = loans.reduce((acc, l) => {
-        const remaining = l.amount - (l.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0);
-        return acc + remaining;
+        const lentAmount = l.amount;
+        const repaidAmount = l.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0;
+        return acc + lentAmount - repaidAmount;
     }, 0);
 
     const totalBorrowed = borrowed.reduce((acc, b) => {
-        const remaining = b.amount - (b.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0);
-        return acc + remaining;
+        return acc + b.amount;
     }, 0);
     
-    const balance = totalIncome - totalExpenses;
+    const balance = (totalIncome + totalBorrowed) - (totalExpenses + totalLent);
 
     return { totalIncome, totalExpenses, balance, totalLent, totalBorrowed };
 }
@@ -364,4 +381,19 @@ export async function addBorrowedRepayment(borrowedId: string, repaymentAmount: 
     });
 
     return newRepayment;
+}
+
+// --- SAVINGS API ---
+export async function getSavingsGoals(): Promise<SavingsGoal[]> {
+    return [...savingsGoals].sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+}
+
+export async function addSavingsGoal(goal: Omit<SavingsGoal, 'id' | 'savedAmount'>): Promise<SavingsGoal> {
+    const newGoal: SavingsGoal = {
+        ...goal,
+        id: `sg${Date.now()}`,
+        savedAmount: 0,
+    };
+    savingsGoals.unshift(newGoal);
+    return newGoal;
 }

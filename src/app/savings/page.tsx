@@ -1,45 +1,34 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { formatCurrency } from "@/lib/utils";
+import { getSavingsGoals } from "@/lib/data";
+import AddGoal from "@/components/savings/add-goal";
+import GoalCard from "@/components/savings/goal-card";
 
-const savingsGoals = [
-    {
-        name: "Buy Gold",
-        targetAmount: 50000,
-        savedAmount: 15000,
-        dueDate: "December 2024",
-    },
-    {
-        name: "Vacation Fund",
-        targetAmount: 100000,
-        savedAmount: 75000,
-        dueDate: "June 2025",
-    }
-];
+export default async function SavingsPage() {
+    const savingsGoals = await getSavingsGoals();
 
-export default function SavingsPage() {
-  return (
-    <div className="container mx-auto py-10">
-      <h2 className="text-3xl font-bold tracking-tight mb-6">Savings Goals</h2>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {savingsGoals.map((goal, index) => (
-            <Card key={index}>
-                <CardHeader>
-                    <CardTitle>{goal.name}</CardTitle>
-                    <CardDescription>Due by {goal.dueDate}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        <Progress value={(goal.savedAmount / goal.targetAmount) * 100} />
-                        <div className="flex justify-between text-sm text-muted-foreground">
-                            <span>{formatCurrency(goal.savedAmount)}</span>
-                            <span>{formatCurrency(goal.targetAmount)}</span>
-                        </div>
+    return (
+        <div className="container mx-auto py-10">
+            <div className="flex justify-between items-center mb-6">
+                <h2 className="text-3xl font-bold tracking-tight">Savings Goals</h2>
+                <AddGoal />
+            </div>
+            {savingsGoals.length === 0 ? (
+                 <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 p-12 text-center h-[450px]">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-10 w-10 text-muted-foreground"><path d="M10.42 10.42 2.75 18.09l-1.5-1.5L8.91 8.91l1.51 1.51zM4 20l-1.5-1.5 2.09-2.09 1.5 1.5L4 20zm14.83-3.17-2.09-2.09-1.5 1.5 2.09 2.09 1.5-1.5zM12 1a2 2 0 0 0-2 2v2a2 2 0 0 0 4 0V3a2 2 0 0 0-2-2zM8.5 4.5a4 4 0 0 0-4 4v3h8v-3a4 4 0 0 0-4-4zM12 16a6 6 0 0 1 6 6h-2a4 4 0 0 0-8 0H6a6 6 0 0 1 6-6z"/></svg>
                     </div>
-                </CardContent>
-            </Card>
-        ))}
-      </div>
-    </div>
-  );
+                    <h3 className="mt-4 text-lg font-semibold">No Savings Goals Yet</h3>
+                    <p className="mb-4 mt-2 text-sm text-muted-foreground">
+                        Get started by creating a new goal to save for.
+                    </p>
+                    <AddGoal />
+                </div>
+            ) : (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {savingsGoals.map((goal) => (
+                       <GoalCard key={goal.id} goal={goal} />
+                    ))}
+                </div>
+            )}
+        </div>
+    );
 }

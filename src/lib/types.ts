@@ -49,3 +49,11 @@ export type AggregatedBorrowed = {
     status: 'Pending' | 'Repaid' | 'Partially Repaid';
     borrowed: Borrowed[];
 }
+
+export type SavingsGoal = {
+    id: string;
+    name: string;
+    targetAmount: number;
+    savedAmount: number;
+    dueDate: string;
+};
