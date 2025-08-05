@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -12,7 +13,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, cn } from "@/lib/utils";
 import { RecurringPayment, Transaction } from "@/lib/types";
 import { MoreHorizontal, Pencil, PlusCircle, Trash2, ChevronDown, ChevronRight, DollarSign } from "lucide-react";
 import {
@@ -38,6 +39,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { getTransactions } from "@/lib/data";
+import { differenceInDays, isPast, isToday } from "date-fns";
 
 interface RecurringPaymentsTableProps {
   payments: RecurringPayment[];
@@ -94,6 +96,20 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
     setSelectedPayment(undefined);
   }
 
+  const getPaymentStatus = (nextPaymentDate: string) => {
+    const date = new Date(nextPaymentDate);
+    const today = new Date();
+    const daysDiff = differenceInDays(date, today);
+
+    if (isPast(date) && !isToday(date)) {
+        return { text: 'Overdue', color: 'text-red-500', dot: 'bg-red-500' };
+    }
+    if (daysDiff <= 7) {
+        return { text: 'Due Soon', color: 'text-yellow-500', dot: 'bg-yellow-500' };
+    }
+    return { text: 'Scheduled', color: 'text-green-500', dot: 'bg-green-500' };
+  }
+
   return (
     <>
       <Dialog open={isFormOpen} onOpenChange={(isOpen) => {
@@ -138,7 +154,9 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                     <TableCell colSpan={6} className="h-24 text-center">No recurring payments found.</TableCell>
                 </TableRow>
               ) : (
-                payments.map((payment) => (
+                payments.map((payment) => {
+                  const status = getPaymentStatus(payment.nextPaymentDate);
+                  return (
                   <React.Fragment key={payment.id}>
                     <TableRow 
                       className="cursor-pointer"
@@ -151,7 +169,12 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                       <TableCell>
                         <Badge variant="outline">{payment.category}</Badge>
                       </TableCell>
-                      <TableCell>{new Date(payment.nextPaymentDate).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                           <span className={cn("h-2 w-2 rounded-full", status.dot)}></span>
+                           <span className={status.color}>{new Date(payment.nextPaymentDate).toLocaleDateString()}</span>
+                        </div>
+                      </TableCell>
                       <TableCell className="text-right">{formatCurrency(payment.amount)}</TableCell>
                       <TableCell className="text-right">
                       <DropdownMenu>
@@ -229,7 +252,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                         </TableRow>
                     )}
                   </React.Fragment>
-                ))
+                )})
               )}
             </TableBody>
           </Table>
