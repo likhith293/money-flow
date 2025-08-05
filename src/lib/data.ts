@@ -81,11 +81,19 @@ export async function updateTransaction(id: string, data: Partial<Omit<Transacti
     const index = transactions.findIndex(t => t.id === id);
     if (index === -1) return null;
 
+    if (transactions[index].source) {
+        throw new Error("Cannot update a transaction that is linked to another source.");
+    }
+
     transactions[index] = { ...transactions[index], ...data };
     return transactions[index];
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
+    const index = transactions.findIndex(t => t.id === id);
+    if (index > -1 && transactions[index].source) {
+        throw new Error("Cannot delete a transaction that is linked to another source.");
+    }
     transactions = transactions.filter(t => t.id !== id);
 }
 
@@ -236,7 +244,8 @@ export async function addLoan(loan: Omit<Loan, 'id' | 'status' | 'repayments'>):
       amount: newLoan.amount,
       category: 'Loan Lent',
       notes: `Lent to ${newLoan.name}`,
-      date: newLoan.lentDate
+      date: newLoan.lentDate,
+      source: 'Loan Lent',
   });
   return newLoan;
 }
@@ -277,7 +286,8 @@ export async function addRepayment(loanId: string, repaymentAmount: number, repa
         category: 'Loan Repayment',
         notes: `Repayment from ${loan.name}`,
         date: newRepayment.date,
-        status: 'Paid'
+        status: 'Paid',
+        source: 'Loan Repayment',
     });
 
     return newRepayment;
@@ -347,7 +357,8 @@ export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status' | 'repaym
         category: 'Loan Borrowed',
         notes: `Borrowed from ${newBorrowed.name}`,
         date: newBorrowed.borrowedDate,
-        status: 'Paid'
+        status: 'Paid',
+        source: 'Loan Borrowed',
     });
     return newBorrowed;
 }
@@ -386,7 +397,8 @@ export async function addBorrowedRepayment(borrowedId: string, repaymentAmount: 
         amount: newRepayment.amount,
         category: 'Loan Repaid',
         notes: `Repaid loan to ${item.name}`,
-        date: newRepayment.date
+        date: newRepayment.date,
+        source: 'Loan Repaid',
     });
 
     return newRepayment;
@@ -429,6 +441,7 @@ export async function addContributionToGoal(goalId: string, amount: number, date
         category: 'Savings',
         notes: `Contribution to "${goal.name}"`,
         date: date,
+        source: 'Savings'
     });
 
     return savingsGoals[goalIndex];

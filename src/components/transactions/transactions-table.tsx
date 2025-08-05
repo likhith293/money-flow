@@ -36,6 +36,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import TransactionForm from "./transaction-form";
 import { useToast } from "@/hooks/use-toast";
 import { deleteTransactionAction } from "@/app/actions";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 
 interface TransactionsTableProps {
   title: string;
@@ -57,7 +58,8 @@ export default function TransactionsTable({ title, transactions }: TransactionsT
           await deleteTransactionAction(id, type);
           toast({ title: "Success", description: "Transaction deleted successfully." });
       } catch (error) {
-          toast({ variant: 'destructive', title: "Error", description: "Failed to delete transaction." });
+          const errorMessage = error instanceof Error ? error.message : "Failed to delete transaction.";
+          toast({ variant: 'destructive', title: "Error", description: errorMessage });
       }
   };
 
@@ -121,18 +123,54 @@ export default function TransactionsTable({ title, transactions }: TransactionsT
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(transaction)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          <span>Edit</span>
-                        </DropdownMenuItem>
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div className="w-full">
+                                        <DropdownMenuItem
+                                            onClick={() => handleEdit(transaction)}
+                                            disabled={!!transaction.source}
+                                            className={transaction.source ? 'cursor-not-allowed' : ''}
+                                        >
+                                            <Pencil className="mr-2 h-4 w-4" />
+                                            <span>Edit</span>
+                                        </DropdownMenuItem>
+                                    </div>
+                                </TooltipTrigger>
+                                {transaction.source && (
+                                <TooltipContent>
+                                    <p>This transaction is linked to another source and cannot be edited here.</p>
+                                </TooltipContent>
+                                )}
+                            </Tooltip>
+                        </TooltipProvider>
+
                         <DropdownMenuSeparator />
                         <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                    <Trash2 className="mr-2 h-4 w-4 text-red-500" />
-                                    <span className="text-red-500">Delete</span>
-                                </DropdownMenuItem>
-                            </AlertDialogTrigger>
+                            <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <div>
+                                            <AlertDialogTrigger asChild>
+                                                <DropdownMenuItem 
+                                                    onSelect={(e) => e.preventDefault()}
+                                                    disabled={!!transaction.source}
+                                                    className={transaction.source ? 'text-red-500/50 cursor-not-allowed' : 'text-red-500'}
+                                                >
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    <span>Delete</span>
+                                                </DropdownMenuItem>
+                                            </AlertDialogTrigger>
+                                        </div>
+                                    </TooltipTrigger>
+                                     {transaction.source && (
+                                        <TooltipContent>
+                                            <p>This transaction is linked to another source and cannot be deleted here.</p>
+                                        </TooltipContent>
+                                    )}
+                                </Tooltip>
+                            </TooltipProvider>
+
                              <AlertDialogContent>
                                 <AlertDialogHeader>
                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
