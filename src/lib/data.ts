@@ -240,7 +240,7 @@ export async function addLoan(loan: Omit<Loan, 'id' | 'status' | 'repayments'>):
   };
   loans.unshift(newLoan);
   // Add a corresponding expense transaction
-  addTransaction({
+  await addTransaction({
       type: 'expense',
       amount: newLoan.amount,
       category: 'Loan Lent',
@@ -281,7 +281,7 @@ export async function addRepayment(loanId: string, repaymentAmount: number, repa
     }
     
      // Add a corresponding income transaction
-    addTransaction({
+    await addTransaction({
         type: 'income',
         amount: newRepayment.amount,
         category: 'Loan Repayment',
@@ -352,7 +352,7 @@ export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status' | 'repaym
     };
     borrowed.unshift(newBorrowed);
      // Add a corresponding income transaction
-    addTransaction({
+    await addTransaction({
         type: 'income',
         amount: newBorrowed.amount,
         category: 'Loan Borrowed',
@@ -393,7 +393,7 @@ export async function addBorrowedRepayment(borrowedId: string, repaymentAmount: 
         item.status = 'Partially Repaid';
     }
     
-    addTransaction({
+    await addTransaction({
         type: 'expense',
         amount: newRepayment.amount,
         category: 'Loan Repaid',
@@ -514,3 +514,5 @@ export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
     
     recurringPayments[paymentIndex].nextPaymentDate = nextDate.toISOString().split('T')[0];
 }
+
+    
