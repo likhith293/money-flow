@@ -13,9 +13,9 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { RecurringPayment, Transaction } from "@/lib/types";
-import { MoreHorizontal, Pencil, PlusCircle, Trash2, ChevronDown, ChevronRight, DollarSign } from "lucide-react";
+import { MoreHorizontal, Pencil, PlusCircle, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +26,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import RecurringPaymentForm from "./recurring-form";
 import { useToast } from "@/hooks/use-toast";
-import { deleteRecurringPaymentAction, logRecurringPaymentExpenseAction } from "@/app/actions";
+import { deleteRecurringPaymentAction } from "@/app/actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,14 +39,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { getTransactions } from "@/lib/data";
-import { differenceInDays, isBefore, startOfDay } from "date-fns";
 
 interface RecurringPaymentsTableProps {
   payments: RecurringPayment[];
-  title: string;
 }
 
-export default function RecurringPaymentsTable({ payments, title }: RecurringPaymentsTableProps) {
+export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTableProps) {
   const [isFormOpen, setFormOpen] = React.useState(false);
   const [selectedPayment, setSelectedPayment] = React.useState<RecurringPayment | undefined>();
   const [openCollapsibles, setOpenCollapsibles] = React.useState<Record<string, boolean>>({});
@@ -82,27 +80,9 @@ export default function RecurringPaymentsTable({ payments, title }: RecurringPay
     }
   };
 
-  const handleLogPayment = async (id: string) => {
-    try {
-        await logRecurringPaymentExpenseAction(id);
-        toast({ title: "Success", description: "Payment logged as an expense." });
-    } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Failed to log payment.";
-        toast({ variant: 'destructive', title: "Error", description: errorMessage });
-    }
-  }
-
   const onFormSuccess = () => {
     setFormOpen(false);
     setSelectedPayment(undefined);
-  }
-
-  const isDateDueSoon = (dateString: string) => {
-      const date = new Date(dateString);
-      const today = startOfDay(new Date());
-      if (isBefore(date, today)) return true; // Overdue
-      const daysDiff = differenceInDays(date, today);
-      return daysDiff <= 7;
   }
 
   return (
@@ -124,8 +104,8 @@ export default function RecurringPaymentsTable({ payments, title }: RecurringPay
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>A list of your recurring {title.toLowerCase()}.</CardDescription>
+            <CardTitle>Recurring Payments</CardTitle>
+            <CardDescription>A list of all your recurring payments.</CardDescription>
           </div>
           <Button onClick={handleAddNew}>
             <PlusCircle className="mr-2 h-4 w-4" /> Add New
@@ -137,6 +117,7 @@ export default function RecurringPaymentsTable({ payments, title }: RecurringPay
               <TableRow>
                 <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Name</TableHead>
+                <TableHead>Type</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Next Payment</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
@@ -146,7 +127,7 @@ export default function RecurringPaymentsTable({ payments, title }: RecurringPay
             <TableBody>
               {payments.length === 0 ? (
                 <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">No recurring {title.toLowerCase()} found.</TableCell>
+                    <TableCell colSpan={7} className="h-24 text-center">No recurring payments found.</TableCell>
                 </TableRow>
               ) : (
                 payments.map((payment) => (
@@ -159,10 +140,13 @@ export default function RecurringPaymentsTable({ payments, title }: RecurringPay
                         {openCollapsibles[payment.id] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </TableCell>
                       <TableCell className="font-medium">{payment.name}</TableCell>
+                       <TableCell>
+                        <Badge variant={payment.type === 'Subscription' ? 'secondary' : 'default'}>{payment.type}</Badge>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline">{payment.category}</Badge>
                       </TableCell>
-                      <TableCell className={cn(isDateDueSoon(payment.nextPaymentDate) && "text-red-500")}>
+                      <TableCell>
                         {new Date(payment.nextPaymentDate).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">{formatCurrency(payment.amount)}</TableCell>
@@ -175,10 +159,6 @@ export default function RecurringPaymentsTable({ payments, title }: RecurringPay
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                           <DropdownMenuItem onClick={() => handleLogPayment(payment.id)}>
-                            <DollarSign className="mr-2 h-4 w-4" />
-                            <span>Log Payment</span>
-                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleEdit(payment)}>
                             <Pencil className="mr-2 h-4 w-4" />
                             <span>Edit</span>
@@ -251,5 +231,3 @@ export default function RecurringPaymentsTable({ payments, title }: RecurringPay
     </>
   );
 }
-
-    
