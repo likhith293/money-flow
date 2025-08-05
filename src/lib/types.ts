@@ -57,3 +57,13 @@ export type SavingsGoal = {
     savedAmount: number;
     dueDate: string;
 };
+
+export type RecurringPayment = {
+  id: string;
+  name: string;
+  amount: number;
+  type: 'Subscription' | 'EMI';
+  frequency: 'Monthly' | 'Annually';
+  nextPaymentDate: string;
+  category: string;
+}

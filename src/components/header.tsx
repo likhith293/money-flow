@@ -20,7 +20,7 @@ const navigationItems = [
   { href: "/lent", label: "Lent", icon: HandCoins },
   { href: "/borrowed", label: "Borrowed", icon: Landmark },
   { href: "/savings", label: "Savings", icon: PiggyBank },
-  { href: "/subscriptions", label: "Subscriptions", icon: ReceiptText },
+  { href: "/recurring", label: "Recurring", icon: ReceiptText },
 ];
 
 export function Header() {

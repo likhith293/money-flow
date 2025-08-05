@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction, addSavingsGoal, addContributionToGoal } from "@/lib/data";
+import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction, addSavingsGoal, addContributionToGoal, addRecurringPayment, updateRecurringPayment, deleteRecurringPayment } from "@/lib/data";
 
 const transactionSchema = z.object({
   id: z.string().optional(),
@@ -123,4 +123,34 @@ export async function addContributionAction(data: z.infer<typeof contributionSch
     revalidatePath("/savings");
     revalidatePath("/");
     revalidatePath("/expenses");
+}
+
+const recurringPaymentSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(1, "Name is required"),
+    amount: z.coerce.number().positive("Amount must be positive"),
+    type: z.enum(["Subscription", "EMI"]),
+    frequency: z.enum(["Monthly", "Annually"]),
+    nextPaymentDate: z.string().min(1, "Next payment date is required"),
+    category: z.string().min(1, "Category is required"),
+});
+
+export async function addRecurringPaymentAction(data: z.infer<typeof recurringPaymentSchema>) {
+    const validatedData = recurringPaymentSchema.parse(data);
+    await addRecurringPayment(validatedData);
+    revalidatePath("/recurring");
+}
+
+export async function updateRecurringPaymentAction(data: z.infer<typeof recurringPaymentSchema>) {
+    const validatedData = recurringPaymentSchema.parse(data);
+    if (!validatedData.id) {
+        throw new Error("ID is required for an update.");
+    }
+    await updateRecurringPayment(validatedData.id, validatedData);
+    revalidatePath("/recurring");
+}
+
+export async function deleteRecurringPaymentAction(id: string) {
+    await deleteRecurringPayment(id);
+    revalidatePath("/recurring");
 }

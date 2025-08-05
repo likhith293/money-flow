@@ -1,4 +1,4 @@
-import type { Transaction, Loan, AggregatedLoan, Borrowed, AggregatedBorrowed, Repayment, SavingsGoal } from './types';
+import type { Transaction, Loan, AggregatedLoan, Borrowed, AggregatedBorrowed, Repayment, SavingsGoal, RecurringPayment } from './types';
 import { eachDayOfInterval, format, subDays, startOfDay } from 'date-fns';
 
 // In-memory store for demonstration purposes
@@ -39,6 +39,15 @@ let savingsGoals: SavingsGoal[] = [
         dueDate: "2025-06-30",
     }
 ];
+
+let recurringPayments: RecurringPayment[] = [
+    { id: 'rp1', name: "Netflix", type: 'Subscription', amount: 649, frequency: "Monthly", nextPaymentDate: "2024-07-15", category: "Entertainment" },
+    { id: 'rp2', name: "Health Insurance", type: 'Subscription', amount: 12000, frequency: "Annually", nextPaymentDate: "2024-08-01", category: "Insurance" },
+    { id: 'rp3', name: "Spotify", type: 'Subscription', amount: 129, frequency: "Monthly", nextPaymentDate: "2024-07-20", category: "Entertainment" },
+    { id: 'rp4', name: "Car Insurance", type: 'Subscription', amount: 8000, frequency: "Annually", nextPaymentDate: "2024-09-10", category: "Insurance" },
+    { id: 'rp5', name: "Home Loan", type: 'EMI', amount: 25000, frequency: "Monthly", nextPaymentDate: "2024-08-05", category: "Loan" },
+];
+
 
 // --- TRANSACTIONS API ---
 export async function getTransactions(options?: { type?: 'income' | 'expense', limit?: number }): Promise<Transaction[]> {
@@ -90,7 +99,8 @@ export async function getSummary() {
         .reduce((acc, t) => acc + t.amount, 0);
 
     const totalLent = loans.reduce((acc, l) => {
-        return acc + l.amount;
+        const repaidAmount = l.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0;
+        return acc + l.amount - repaidAmount;
     }, 0);
 
     const totalBorrowed = borrowed.reduce((acc, b) => {
@@ -422,4 +432,42 @@ export async function addContributionToGoal(goalId: string, amount: number, date
     });
 
     return savingsGoals[goalIndex];
+}
+
+// --- RECURRING PAYMENTS API ---
+export async function getRecurringPayments(): Promise<RecurringPayment[]> {
+    return [...recurringPayments].sort((a,b) => new Date(a.nextPaymentDate).getTime() - new Date(b.nextPaymentDate).getTime());
+}
+
+export async function getRecurringPaymentsByCategory(): Promise<{ category: string, value: number }[]> {
+    const categoryMap: { [key: string]: number } = {};
+    recurringPayments.forEach(p => {
+        if (categoryMap[p.category]) {
+            categoryMap[p.category] += p.frequency === 'Monthly' ? p.amount * 12 : p.amount;
+        } else {
+            categoryMap[p.category] = p.frequency === 'Monthly' ? p.amount * 12 : p.amount;
+        }
+    });
+    return Object.entries(categoryMap).map(([category, value]) => ({ category, value }));
+}
+
+export async function addRecurringPayment(payment: Omit<RecurringPayment, 'id'>): Promise<RecurringPayment> {
+    const newPayment: RecurringPayment = {
+        ...payment,
+        id: `rp${Date.now()}`
+    };
+    recurringPayments.unshift(newPayment);
+    return newPayment;
+}
+
+export async function updateRecurringPayment(id: string, data: Partial<Omit<RecurringPayment, 'id'>>): Promise<RecurringPayment | null> {
+    const index = recurringPayments.findIndex(p => p.id === id);
+    if (index === -1) return null;
+
+    recurringPayments[index] = { ...recurringPayments[index], ...data };
+    return recurringPayments[index];
+}
+
+export async function deleteRecurringPayment(id: string): Promise<void> {
+    recurringPayments = recurringPayments.filter(p => p.id !== id);
 }
