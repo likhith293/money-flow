@@ -99,11 +99,15 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
   const getPaymentStatus = (nextPaymentDate: string) => {
     const date = new Date(nextPaymentDate);
     const today = new Date();
-    const daysDiff = differenceInDays(date, today);
+    today.setHours(0, 0, 0, 0); // Compare dates only
+    const paymentDate = new Date(date);
+    paymentDate.setHours(0,0,0,0);
 
-    if (isPast(date) && !isToday(date)) {
+    if (paymentDate < today) {
         return { text: 'Overdue', color: 'text-red-500', dot: 'bg-red-500' };
     }
+    const daysDiff = differenceInDays(paymentDate, today);
+
     if (daysDiff <= 7) {
         return { text: 'Due Soon', color: 'text-yellow-500', dot: 'bg-yellow-500' };
     }
@@ -196,9 +200,9 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                           <DropdownMenuSeparator />
                           <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                      <Trash2 className="mr-2 h-4 w-4 text-red-500" />
-                                      <span className="text-red-500">Delete</span>
+                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-red-500 focus:text-red-500">
+                                      <Trash2 className="mr-2 h-4 w-4" />
+                                      <span>Delete</span>
                                   </DropdownMenuItem>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
@@ -210,7 +214,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
                                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleDelete(payment.id)}>Delete</AlertDialogAction>
+                                  <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={() => handleDelete(payment.id)}>Delete</AlertDialogAction>
                                   </AlertDialogFooter>
                               </AlertDialogContent>
                           </AlertDialog>
@@ -261,3 +265,5 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
     </>
   );
 }
+
+    
