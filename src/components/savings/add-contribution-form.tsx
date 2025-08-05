@@ -1,3 +1,4 @@
+
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -22,7 +23,7 @@ import { Calendar } from "../ui/calendar"
 import { format } from "date-fns"
 import { SavingsGoal } from "@/lib/types"
 
-const formSchema = z.object({
+const baseSchema = z.object({
   goalId: z.string(),
   amount: z.coerce.number().positive({ message: "Amount must be positive." }),
   date: z.date({ required_error: "A contribution date is required." }),
@@ -38,11 +39,13 @@ export default function AddContributionForm({ goal, onSuccess, onCancel }: AddCo
   const { toast } = useToast()
   const remainingAmount = goal.targetAmount - goal.savedAmount;
 
+  const formSchema = baseSchema.refine(data => data.amount <= remainingAmount, {
+    message: `Amount cannot exceed remaining ${formatCurrency(remainingAmount)}`,
+    path: ["amount"],
+  });
+
   const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema).refine(data => data.amount <= remainingAmount, {
-        message: `Amount cannot exceed remaining ${formatCurrency(remainingAmount)}`,
-        path: ["amount"],
-    }),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       goalId: goal.id,
       amount: "" as any,
