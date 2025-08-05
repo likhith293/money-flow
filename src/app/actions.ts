@@ -1,8 +1,10 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction, addSavingsGoal, addContributionToGoal, addRecurringPayment, updateRecurringPayment, deleteRecurringPayment, logRecurringPaymentAsExpense } from "@/lib/data";
+import { addMonths, addYears, format } from "date-fns";
 
 const transactionSchema = z.object({
   id: z.string().optional(),
@@ -12,11 +14,37 @@ const transactionSchema = z.object({
   date: z.string().min(1, "Date is required."),
   notes: z.string().optional(),
   status: z.enum(["Paid", "Worked but not paid"]).optional(),
+  isRecurring: z.boolean().optional(),
+  name: z.string().optional(),
+  recurringType: z.enum(["Subscription", "EMI"]).optional(),
+  recurringFrequency: z.enum(["Monthly", "Annually"]).optional(),
 });
 
 export async function addTransactionAction(data: z.infer<typeof transactionSchema>) {
   const validatedData = transactionSchema.parse(data);
+  
   await addTransaction(validatedData);
+  
+  if (validatedData.isRecurring && validatedData.type === 'expense') {
+      const paymentDate = new Date(validatedData.date);
+      let nextPaymentDate;
+      if (validatedData.recurringFrequency === 'Monthly') {
+          nextPaymentDate = addMonths(paymentDate, 1);
+      } else {
+          nextPaymentDate = addYears(paymentDate, 1);
+      }
+
+      await addRecurringPayment({
+          name: validatedData.name!,
+          amount: validatedData.amount,
+          type: validatedData.recurringType!,
+          frequency: validatedData.recurringFrequency!,
+          nextPaymentDate: format(nextPaymentDate, 'yyyy-MM-dd'),
+          category: validatedData.category
+      });
+      revalidatePath("/recurring");
+  }
+  
   revalidatePath("/");
   revalidatePath(`/${validatedData.type}s`);
 }
