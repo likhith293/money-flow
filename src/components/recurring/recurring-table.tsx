@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 import { RecurringPayment, Transaction } from "@/lib/types";
-import { MoreHorizontal, Pencil, PlusCircle, Trash2, ChevronDown, ChevronRight } from "lucide-react";
+import { MoreHorizontal, Pencil, PlusCircle, Trash2, ChevronDown, ChevronRight, DollarSign } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +25,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import RecurringPaymentForm from "./recurring-form";
 import { useToast } from "@/hooks/use-toast";
-import { deleteRecurringPaymentAction } from "@/app/actions";
+import { deleteRecurringPaymentAction, logRecurringPaymentExpenseAction } from "@/app/actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,11 +55,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
     if (open && !transactionHistory[paymentId]) {
       // Fetch history only when opening for the first time
       const allExpenses = await getTransactions({ type: 'expense' });
-      const history = allExpenses.filter(t => 
-        t.category === 'Savings' ? false : // Exclude savings contributions
-        (t.notes?.toLowerCase().includes(paymentName.toLowerCase()) || 
-         t.category.toLowerCase() === paymentName.toLowerCase())
-      );
+      const history = allExpenses.filter(t => t.source === 'Recurring Payment' && t.notes?.includes(paymentName));
       setTransactionHistory(prev => ({ ...prev, [paymentId]: history }));
     }
   }
@@ -82,6 +78,16 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
       toast({ variant: 'destructive', title: "Error", description: "Failed to delete payment." });
     }
   };
+
+  const handleLogPayment = async (id: string) => {
+    try {
+        await logRecurringPaymentExpenseAction(id);
+        toast({ title: "Success", description: "Payment logged as an expense." });
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Failed to log payment.";
+        toast({ variant: 'destructive', title: "Error", description: errorMessage });
+    }
+  }
 
   const onFormSuccess = () => {
     setFormOpen(false);
@@ -120,9 +126,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
               <TableRow>
                 <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead>Type</TableHead>
                 <TableHead>Category</TableHead>
-                <TableHead>Frequency</TableHead>
                 <TableHead>Next Payment</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -131,7 +135,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
             <TableBody>
               {payments.length === 0 ? (
                 <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center">No recurring payments found.</TableCell>
+                    <TableCell colSpan={6} className="h-24 text-center">No recurring payments found.</TableCell>
                 </TableRow>
               ) : (
                 payments.map((payment) => (
@@ -145,12 +149,8 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                       </TableCell>
                       <TableCell className="font-medium">{payment.name}</TableCell>
                       <TableCell>
-                        <Badge variant={payment.type === 'EMI' ? 'secondary' : 'default'}>{payment.type}</Badge>
-                      </TableCell>
-                      <TableCell>
                         <Badge variant="outline">{payment.category}</Badge>
                       </TableCell>
-                      <TableCell>{payment.frequency}</TableCell>
                       <TableCell>{new Date(payment.nextPaymentDate).toLocaleDateString()}</TableCell>
                       <TableCell className="text-right">{formatCurrency(payment.amount)}</TableCell>
                       <TableCell className="text-right">
@@ -162,6 +162,10 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                           <DropdownMenuItem onClick={() => handleLogPayment(payment.id)}>
+                            <DollarSign className="mr-2 h-4 w-4" />
+                            <span>Log Payment</span>
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleEdit(payment)}>
                             <Pencil className="mr-2 h-4 w-4" />
                             <span>Edit</span>
@@ -217,7 +221,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
                                 </Table>
                                 ) : (
                                   <div className="text-center text-muted-foreground p-4">
-                                    No matching payment history found in your expenses.
+                                    No logged payment history found in your expenses.
                                   </div>
                                 )}
                                 </div>

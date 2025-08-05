@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction, addSavingsGoal, addContributionToGoal, addRecurringPayment, updateRecurringPayment, deleteRecurringPayment } from "@/lib/data";
+import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction, addSavingsGoal, addContributionToGoal, addRecurringPayment, updateRecurringPayment, deleteRecurringPayment, logRecurringPaymentAsExpense } from "@/lib/data";
 
 const transactionSchema = z.object({
   id: z.string().optional(),
@@ -153,4 +153,11 @@ export async function updateRecurringPaymentAction(data: z.infer<typeof recurrin
 export async function deleteRecurringPaymentAction(id: string) {
     await deleteRecurringPayment(id);
     revalidatePath("/recurring");
+}
+
+export async function logRecurringPaymentExpenseAction(id: string) {
+    await logRecurringPaymentAsExpense(id);
+    revalidatePath("/recurring");
+    revalidatePath("/expenses");
+    revalidatePath("/");
 }

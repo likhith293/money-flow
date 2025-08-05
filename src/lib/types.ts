@@ -6,7 +6,7 @@ export type Transaction = {
   date: string;
   notes?: string;
   status?: 'Paid' | 'Worked but not paid'; // Specific to income
-  source?: 'Loan Lent' | 'Loan Repayment' | 'Loan Borrowed' | 'Loan Repaid' | 'Savings';
+  source?: 'Loan Lent' | 'Loan Repayment' | 'Loan Borrowed' | 'Loan Repaid' | 'Savings' | 'Recurring Payment';
 };
 
 export type Loan = {

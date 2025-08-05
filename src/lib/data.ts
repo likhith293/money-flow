@@ -1,5 +1,5 @@
 import type { Transaction, Loan, AggregatedLoan, Borrowed, AggregatedBorrowed, Repayment, SavingsGoal, RecurringPayment } from './types';
-import { eachDayOfInterval, format, subDays, startOfDay } from 'date-fns';
+import { eachDayOfInterval, format, subDays, startOfDay, addMonths, addYears } from 'date-fns';
 
 // In-memory store for demonstration purposes
 let transactions: Transaction[] = [
@@ -116,7 +116,7 @@ export async function getSummary() {
         return acc + b.amount - repaidAmount;
     }, 0);
     
-    const balance = (totalIncome + totalBorrowed) - (totalExpenses + totalLent);
+    const balance = totalIncome - totalExpenses;
 
     return { totalIncome, totalExpenses, balance, totalLent, totalBorrowed };
 }
@@ -483,4 +483,33 @@ export async function updateRecurringPayment(id: string, data: Partial<Omit<Recu
 
 export async function deleteRecurringPayment(id: string): Promise<void> {
     recurringPayments = recurringPayments.filter(p => p.id !== id);
+}
+
+export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
+    const paymentIndex = recurringPayments.findIndex(p => p.id === id);
+    if (paymentIndex === -1) {
+        throw new Error("Recurring payment not found.");
+    }
+    
+    const payment = recurringPayments[paymentIndex];
+
+    // Log the expense
+    await addTransaction({
+        type: 'expense',
+        amount: payment.amount,
+        category: payment.category,
+        notes: `Recurring payment: ${payment.name}`,
+        date: payment.nextPaymentDate,
+        source: 'Recurring Payment'
+    });
+
+    // Update the next payment date
+    let nextDate = new Date(payment.nextPaymentDate);
+    if (payment.frequency === "Monthly") {
+        nextDate = addMonths(nextDate, 1);
+    } else if (payment.frequency === "Annually") {
+        nextDate = addYears(nextDate, 1);
+    }
+    
+    recurringPayments[paymentIndex].nextPaymentDate = nextDate.toISOString().split('T')[0];
 }
