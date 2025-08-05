@@ -13,8 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
-import { RecurringPayment } from "@/lib/types";
-import { MoreHorizontal, Pencil, PlusCircle, Trash2 } from "lucide-react";
+import { RecurringPayment, Transaction } from "@/lib/types";
+import { MoreHorizontal, Pencil, PlusCircle, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,6 +37,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { getTransactions } from "@/lib/data";
 
 interface RecurringPaymentsTableProps {
   payments: RecurringPayment[];
@@ -45,7 +46,23 @@ interface RecurringPaymentsTableProps {
 export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTableProps) {
   const [isFormOpen, setFormOpen] = React.useState(false);
   const [selectedPayment, setSelectedPayment] = React.useState<RecurringPayment | undefined>();
+  const [openCollapsibles, setOpenCollapsibles] = React.useState<Record<string, boolean>>({});
+  const [transactionHistory, setTransactionHistory] = React.useState<Record<string, Transaction[]>>({});
   const { toast } = useToast();
+
+  const handleCollapsibleOpenChange = async (paymentId: string, paymentName: string, open: boolean) => {
+    setOpenCollapsibles(prev => ({...prev, [paymentId]: open }));
+    if (open && !transactionHistory[paymentId]) {
+      // Fetch history only when opening for the first time
+      const allExpenses = await getTransactions({ type: 'expense' });
+      const history = allExpenses.filter(t => 
+        t.category === 'Savings' ? false : // Exclude savings contributions
+        (t.notes?.toLowerCase().includes(paymentName.toLowerCase()) || 
+         t.category.toLowerCase() === paymentName.toLowerCase())
+      );
+      setTransactionHistory(prev => ({ ...prev, [paymentId]: history }));
+    }
+  }
 
   const handleEdit = (payment: RecurringPayment) => {
     setSelectedPayment(payment);
@@ -91,7 +108,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>Recurring Payments</CardTitle>
-            <CardDescription>A list of your subscriptions and EMIs.</CardDescription>
+            <CardDescription>A list of your subscriptions and EMIs. Click a row to see payment history.</CardDescription>
           </div>
           <Button onClick={handleAddNew}>
             <PlusCircle className="mr-2 h-4 w-4" /> Add New
@@ -101,6 +118,7 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Category</TableHead>
@@ -113,59 +131,100 @@ export default function RecurringPaymentsTable({ payments }: RecurringPaymentsTa
             <TableBody>
               {payments.length === 0 ? (
                 <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">No recurring payments found.</TableCell>
+                    <TableCell colSpan={8} className="h-24 text-center">No recurring payments found.</TableCell>
                 </TableRow>
               ) : (
                 payments.map((payment) => (
-                  <TableRow key={payment.id}>
-                    <TableCell className="font-medium">{payment.name}</TableCell>
-                    <TableCell>
-                      <Badge variant={payment.type === 'EMI' ? 'secondary' : 'default'}>{payment.type}</Badge>
+                  <React.Fragment key={payment.id}>
+                    <TableRow 
+                      className="cursor-pointer"
+                      onClick={() => handleCollapsibleOpenChange(payment.id, payment.name, !openCollapsibles[payment.id])}
+                    >
+                      <TableCell>
+                        {openCollapsibles[payment.id] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      </TableCell>
+                      <TableCell className="font-medium">{payment.name}</TableCell>
+                      <TableCell>
+                        <Badge variant={payment.type === 'EMI' ? 'secondary' : 'default'}>{payment.type}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{payment.category}</Badge>
+                      </TableCell>
+                      <TableCell>{payment.frequency}</TableCell>
+                      <TableCell>{new Date(payment.nextPaymentDate).toLocaleDateString()}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(payment.amount)}</TableCell>
+                      <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0" onClick={(e) => e.stopPropagation()}>
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenuItem onClick={() => handleEdit(payment)}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            <span>Edit</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                      <Trash2 className="mr-2 h-4 w-4 text-red-500" />
+                                      <span className="text-red-500">Delete</span>
+                                  </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                      This action cannot be undone. This will permanently delete this payment.
+                                  </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDelete(payment.id)}>Delete</AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{payment.category}</Badge>
-                    </TableCell>
-                    <TableCell>{payment.frequency}</TableCell>
-                    <TableCell>{new Date(payment.nextPaymentDate).toLocaleDateString()}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(payment.amount)}</TableCell>
-                    <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(payment)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          <span>Edit</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                    <Trash2 className="mr-2 h-4 w-4 text-red-500" />
-                                    <span className="text-red-500">Delete</span>
-                                </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                             <AlertDialogContent>
-                                <AlertDialogHeader>
-                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete this payment.
-                                </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDelete(payment.id)}>Delete</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                  </TableRow>
+                    </TableRow>
+                    {openCollapsibles[payment.id] && (
+                        <TableRow className="bg-muted/50">
+                            <TableCell colSpan={8} className="p-0">
+                                <div className="p-4">
+                                <h4 className="font-semibold mb-2 ml-2">Payment History for {payment.name}</h4>
+                                {transactionHistory[payment.id] && transactionHistory[payment.id].length > 0 ? (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Notes</TableHead>
+                                            <TableHead className="text-right">Amount</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                    {transactionHistory[payment.id].map((tx) => (
+                                        <TableRow key={tx.id}>
+                                            <TableCell>{new Date(tx.date).toLocaleDateString()}</TableCell>
+                                            <TableCell>{tx.notes || '-'}</TableCell>
+                                            <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                    </TableBody>
+                                </Table>
+                                ) : (
+                                  <div className="text-center text-muted-foreground p-4">
+                                    No matching payment history found in your expenses.
+                                  </div>
+                                )}
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    )}
+                  </React.Fragment>
                 ))
               )}
             </TableBody>

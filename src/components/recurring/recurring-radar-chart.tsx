@@ -27,8 +27,7 @@ export default function RecurringRadarChart({ data }: RecurringRadarChartProps) 
             }}
             formatter={(value) => [formatCurrency(value as number), "Annual Spend"]}
         />
-        <Radar name="Recurring Payments" dataKey="value" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.6} />
-        <Legend />
+        <Radar name="Annual Spend" dataKey="value" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.6} />
       </RadarChart>
     </ResponsiveContainer>
   );
