@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,13 +27,18 @@ import { useToast } from "@/hooks/use-toast";
 import { addTransactionAction, updateTransactionAction } from "@/app/actions";
 import { useEffect } from "react";
 import { Transaction } from "@/lib/types";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Calendar } from "../ui/calendar";
+import { format } from "date-fns";
 
 const formSchema = z.object({
   id: z.string().optional(),
   type: z.enum(["income", "expense"]),
   amount: z.coerce.number().positive({ message: "Amount must be positive." }),
   category: z.string().min(1, { message: "Category is required." }),
-  date: z.string().min(1, { message: "Date is required" }),
+  date: z.date({ required_error: "Date is required" }),
   notes: z.string().optional(),
   status: z.enum(["Paid", "Worked but not paid"]).optional(),
 });
@@ -58,7 +64,7 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
       type: transaction?.type || type,
       amount: transaction?.amount || "" as any,
       category: transaction?.category || "",
-      date: date || transaction?.date || new Date().toISOString().split("T")[0],
+      date: date ? new Date(date) : (transaction?.date ? new Date(transaction.date) : new Date()),
       notes: transaction?.notes || "",
       status: transaction?.status || (type === 'income' ? 'Paid' : undefined),
     },
@@ -71,12 +77,12 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
         type: transaction.type,
         amount: transaction.amount,
         category: transaction.category,
-        date: transaction.date,
+        date: new Date(transaction.date),
         notes: transaction.notes || "",
         status: transaction.status,
       });
     } else if (date) {
-        form.setValue("date", date)
+        form.setValue("date", new Date(date))
     }
   }, [transaction, date, form]);
 
@@ -84,8 +90,14 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const action = isEditMode ? updateTransactionAction : addTransactionAction;
     const actionName = isEditMode ? 'updated' : 'added';
+    
+    const submissionData = {
+        ...values,
+        date: format(values.date, 'yyyy-MM-dd'),
+    }
+
     try {
-      await action(values);
+      await action(submissionData);
       toast({
         title: "Success",
         description: `Successfully ${actionName} ${values.type}.`,
@@ -112,6 +124,7 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
   const categories = type === 'income' ? incomeCategories : expenseCategories;
   const categoryLable = type === 'income' ? 'Source' : 'Category';
   const categoryPlaceholder = type === 'income' ? 'Select an income source' : 'Select an expense category';
+  const isDateReadOnly = !!date && !isEditMode;
 
   return (
       <Form {...form}>
@@ -152,12 +165,39 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
                 control={form.control}
                 name="date"
                 render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Date</FormLabel>
-                    <FormControl>
-                        <Input type="date" {...field} value={field.value ?? ""} readOnly={!!date && !isEditMode} />
-                    </FormControl>
-                    <FormMessage />
+                    <FormItem className="flex flex-col">
+                        <FormLabel>Date</FormLabel>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                            <FormControl>
+                                <Button
+                                variant={"outline"}
+                                className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                )}
+                                disabled={isDateReadOnly}
+                                >
+                                {field.value ? (
+                                    format(field.value, "PPP")
+                                ) : (
+                                    <span>Pick a date</span>
+                                )}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                            </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(day) => isDateReadOnly || day > new Date() || day < new Date("1900-01-01")}
+                                initialFocus
+                            />
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
                     </FormItem>
                 )}
                 />
