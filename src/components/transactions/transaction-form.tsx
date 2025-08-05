@@ -25,14 +25,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { addTransactionAction, updateTransactionAction } from "@/app/actions";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Transaction } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "../ui/calendar";
 import { format } from "date-fns";
-import { Switch } from "../ui/switch";
 
 const formSchema = z.object({
   id: z.string().optional(),
@@ -42,18 +41,6 @@ const formSchema = z.object({
   date: z.date({ required_error: "Date is required" }),
   notes: z.string().optional(),
   status: z.enum(["Paid", "Worked but not paid"]).optional(),
-  isRecurring: z.boolean().default(false),
-  recurringFrequency: z.enum(["Monthly", "Annually"]).optional(),
-  recurringType: z.enum(["Subscription", "EMI"]).optional(),
-  name: z.string().optional(),
-}).refine(data => {
-    if (data.isRecurring) {
-        return !!data.recurringFrequency && !!data.recurringType && !!data.name && data.name.length > 0;
-    }
-    return true;
-}, {
-    message: "Name, frequency and type are required for recurring payments.",
-    path: ["isRecurring"],
 });
 
 
@@ -70,7 +57,6 @@ interface TransactionFormProps {
 export default function TransactionForm({type, transaction, date, onSuccess}: TransactionFormProps) {
   const { toast } = useToast();
   const isEditMode = !!transaction;
-  const [isRecurring, setIsRecurring] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -82,10 +68,6 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
       date: date ? new Date(date) : (transaction?.date ? new Date(transaction.date) : new Date()),
       notes: transaction?.notes || "",
       status: transaction?.status || (type === 'income' ? 'Paid' : undefined),
-      isRecurring: false,
-      recurringFrequency: "Monthly",
-      recurringType: "Subscription",
-      name: "",
     },
   });
 
@@ -128,10 +110,7 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
               category: "", 
               notes: "",
               status: type === 'income' ? 'Paid' : undefined,
-              isRecurring: false,
-              name: "",
           });
-          setIsRecurring(false);
       }
       if(onSuccess) onSuccess();
     } catch (error) {
@@ -183,94 +162,12 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
                 )}
               />
             )}
-            {type === 'expense' && !isEditMode && (
-                <FormField
-                    control={form.control}
-                    name="isRecurring"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                            <div className="space-y-0.5">
-                                <FormLabel>Recurring Payment</FormLabel>
-                                <FormMessage />
-                            </div>
-                            <FormControl>
-                                <Switch
-                                    checked={field.value}
-                                    onCheckedChange={(checked) => {
-                                        field.onChange(checked)
-                                        setIsRecurring(checked)
-                                    }}
-                                />
-                            </FormControl>
-                        </FormItem>
-                    )}
-                />
-            )}
-             {isRecurring && type === 'expense' && !isEditMode && (
-                <div className="space-y-4 rounded-lg border p-4">
-                     <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Payment Name</FormLabel>
-                            <FormControl>
-                                <Input placeholder="e.g. Netflix, Home Loan EMI" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                    <FormField
-                        control={form.control}
-                        name="recurringType"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Type</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a type" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                <SelectItem value="Subscription">Subscription</SelectItem>
-                                <SelectItem value="EMI">EMI</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                     <FormField
-                        control={form.control}
-                        name="recurringFrequency"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Frequency</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a frequency" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                <SelectItem value="Monthly">Monthly</SelectItem>
-                                <SelectItem value="Annually">Annually</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                </div>
-            )}
              <FormField
                 control={form.control}
                 name="date"
                 render={({ field }) => (
                     <FormItem className="flex flex-col">
-                        <FormLabel>Date of {isRecurring ? 'First Payment' : 'Transaction'}</FormLabel>
+                        <FormLabel>Date of Transaction</FormLabel>
                         <Popover>
                             <PopoverTrigger asChild>
                             <FormControl>
