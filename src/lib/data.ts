@@ -90,13 +90,12 @@ export async function getSummary() {
         .reduce((acc, t) => acc + t.amount, 0);
 
     const totalLent = loans.reduce((acc, l) => {
-        const lentAmount = l.amount;
-        const repaidAmount = l.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0;
-        return acc + lentAmount - repaidAmount;
+        return acc + l.amount;
     }, 0);
 
     const totalBorrowed = borrowed.reduce((acc, b) => {
-        return acc + b.amount;
+        const repaidAmount = b.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0;
+        return acc + b.amount - repaidAmount;
     }, 0);
     
     const balance = (totalIncome + totalBorrowed) - (totalExpenses + totalLent);
@@ -396,4 +395,31 @@ export async function addSavingsGoal(goal: Omit<SavingsGoal, 'id' | 'savedAmount
     };
     savingsGoals.unshift(newGoal);
     return newGoal;
+}
+
+export async function addContributionToGoal(goalId: string, amount: number, date: string): Promise<SavingsGoal | null> {
+    const goalIndex = savingsGoals.findIndex(g => g.id === goalId);
+    if (goalIndex === -1) {
+        throw new Error("Savings goal not found.");
+    }
+
+    const goal = savingsGoals[goalIndex];
+    const newSavedAmount = goal.savedAmount + amount;
+
+    if (newSavedAmount > goal.targetAmount) {
+        throw new Error("Contribution amount exceeds the remaining target.");
+    }
+
+    savingsGoals[goalIndex] = { ...goal, savedAmount: newSavedAmount };
+
+    // Create a corresponding expense transaction
+    await addTransaction({
+        type: 'expense',
+        amount: amount,
+        category: 'Savings',
+        notes: `Contribution to "${goal.name}"`,
+        date: date,
+    });
+
+    return savingsGoals[goalIndex];
 }

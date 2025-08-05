@@ -12,9 +12,13 @@ import {
   DialogTitle,
   DialogDescription,
   DialogTrigger,
+  DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog"
 import { format } from "date-fns";
 import { Button } from "../ui/button";
+import { Separator } from "../ui/separator";
+import AddContributionForm from "./add-contribution-form";
 
 interface GoalCardProps {
     goal: SavingsGoal;
@@ -22,10 +26,27 @@ interface GoalCardProps {
 
 export default function GoalCard({ goal }: GoalCardProps) {
     const [isOpen, setIsOpen] = React.useState(false);
+    const [showAddForm, setShowAddForm] = React.useState(false);
+    
     const progress = (goal.savedAmount / goal.targetAmount) * 100;
+    const remainingAmount = goal.targetAmount - goal.savedAmount;
+
+    const handleOpenChange = (open: boolean) => {
+        setIsOpen(open);
+        if (!open) {
+            // Reset form state when dialog closes
+            setShowAddForm(false);
+        }
+    }
+    
+    const handleSuccess = () => {
+        setShowAddForm(false);
+        // Optionally, could keep the dialog open, but closing is simpler UX
+        setIsOpen(false);
+    }
 
     return (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <Dialog open={isOpen} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Card className="cursor-pointer hover:shadow-lg transition-shadow">
                     <CardHeader>
@@ -48,6 +69,7 @@ export default function GoalCard({ goal }: GoalCardProps) {
                     <DialogTitle>{goal.name}</DialogTitle>
                      <DialogDescription>Due by {format(new Date(goal.dueDate), "PPP")}</DialogDescription>
                 </DialogHeader>
+
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
                         <div className="flex justify-between items-baseline">
@@ -62,13 +84,24 @@ export default function GoalCard({ goal }: GoalCardProps) {
                     </div>
                      <div className="flex justify-between items-center pt-4">
                         <span className="text-muted-foreground">Amount remaining</span>
-                        <span className="font-semibold">{formatCurrency(goal.targetAmount - goal.savedAmount)}</span>
+                        <span className="font-semibold">{formatCurrency(remainingAmount)}</span>
                     </div>
                 </div>
-                 <div className="flex justify-end gap-2 pt-4">
-                    <Button variant="outline" onClick={() => setIsOpen(false)}>Close</Button>
-                    <Button>Add Savings</Button>
-                </div>
+
+                <Separator />
+                
+                {showAddForm ? (
+                    <AddContributionForm goal={goal} onSuccess={handleSuccess} onCancel={() => setShowAddForm(false)} />
+                ) : (
+                    <DialogFooter className="pt-4">
+                        <DialogClose asChild>
+                             <Button variant="outline">Close</Button>
+                        </DialogClose>
+                        <Button onClick={() => setShowAddForm(true)} disabled={remainingAmount <= 0}>
+                            {remainingAmount <= 0 ? "Goal Complete!" : "Add Savings"}
+                        </Button>
+                    </DialogFooter>
+                )}
             </DialogContent>
         </Dialog>
     );
