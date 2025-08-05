@@ -20,7 +20,7 @@ let loans: Loan[] = [
 ];
 
 let borrowed: Borrowed[] = [
-    { id: '1', name: 'Peter Pan', amount: 10000, borrowedDate: new Date(new Date().setDate(new Date().getDate()-20)).toISOString().split('T')[0], status: 'Pending' },
+    { id: 'b1', name: 'Peter Pan', amount: 10000, borrowedDate: new Date(new Date().setDate(new Date().getDate()-20)).toISOString().split('T')[0], status: 'Pending', repayments: [] },
 ];
 
 // --- TRANSACTIONS API ---
@@ -64,7 +64,6 @@ export async function deleteTransaction(id: string): Promise<void> {
 }
 
 export async function getSummary() {
-    // Regular income and expenses
     const totalIncome = transactions
         .filter(t => t.type === 'income' && t.status === 'Paid')
         .reduce((acc, t) => acc + t.amount, 0);
@@ -73,11 +72,16 @@ export async function getSummary() {
         .filter(t => t.type === 'expense')
         .reduce((acc, t) => acc + t.amount, 0);
 
-    // Amounts related to loans but not for balance calculation
-    const totalLent = loans.reduce((acc, l) => acc + l.amount, 0)
-    const totalBorrowed = borrowed.reduce((acc, b) => acc + b.amount, 0);
+    const totalLent = loans.reduce((acc, l) => {
+        const remaining = l.amount - (l.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0);
+        return acc + remaining;
+    }, 0);
+
+    const totalBorrowed = borrowed.reduce((acc, b) => {
+        const remaining = b.amount - (b.repayments?.reduce((sum, r) => sum + r.amount, 0) || 0);
+        return acc + remaining;
+    }, 0);
     
-    // Balance calculation includes all cash-flow transactions
     const balance = totalIncome - totalExpenses;
 
     return { totalIncome, totalExpenses, balance, totalLent, totalBorrowed };
@@ -261,53 +265,53 @@ export async function getBorrowed(): Promise<Borrowed[]> {
 export async function getAggregatedBorrowed(): Promise<AggregatedBorrowed[]> {
     const borrowedByName: Record<string, AggregatedBorrowed> = {};
 
-    for (const item of borrowed) {
+    const sortedBorrowed = [...borrowed].sort((a, b) => new Date(a.borrowedDate).getTime() - new Date(b.borrowedDate).getTime());
+
+    for (const item of sortedBorrowed) {
         if (!borrowedByName[item.name]) {
             borrowedByName[item.name] = {
                 name: item.name,
                 totalAmount: 0,
+                remainingAmount: 0,
                 lastBorrowedDate: item.borrowedDate,
-                status: 'Pending',
-                borrowedIds: [],
+                status: 'Repaid',
+                borrowed: [],
             };
         }
+        
+        const totalRepayments = item.repayments?.reduce((acc, r) => acc + r.amount, 0) || 0;
+        const remainingOnThisItem = item.amount - totalRepayments;
 
-        if (item.status === 'Pending') {
-            borrowedByName[item.name].totalAmount += item.amount;
-            borrowedByName[item.name].borrowedIds.push(item.id);
-            if (new Date(item.borrowedDate) > new Date(borrowedByName[item.name].lastBorrowedDate)) {
-                borrowedByName[item.name].lastBorrowedDate = item.borrowedDate;
-            }
+        borrowedByName[item.name].borrowed.push(item);
+        borrowedByName[item.name].totalAmount += item.amount;
+        borrowedByName[item.name].remainingAmount += remainingOnThisItem;
+        
+        if (new Date(item.borrowedDate) > new Date(borrowedByName[item.name].lastBorrowedDate)) {
+            borrowedByName[item.name].lastBorrowedDate = item.borrowedDate;
         }
     }
-
-    const aggregated = Object.values(borrowedByName).filter(l => l.totalAmount > 0);
-
-    const repaid = borrowed.filter(l => l.status === 'Repaid');
-    const repaidPeople = new Set(repaid.map(l => l.name));
-
-    for (const person of repaidPeople) {
-        if (!aggregated.some(l => l.name === person)) {
-            const personBorrowed = borrowed.filter(l => l.name === person);
-            const lastRepaid = personBorrowed.sort((a,b) => new Date(b.borrowedDate).getTime() - new Date(a.lastBorrowedDate).getTime())[0];
-            aggregated.push({
-                name: person,
-                totalAmount: 0,
-                lastBorrowedDate: lastRepaid.borrowedDate,
-                status: 'Repaid',
-                borrowedIds: []
-            });
+    
+    // Determine status
+    Object.values(borrowedByName).forEach(aggItem => {
+        if (aggItem.remainingAmount <= 0) {
+            aggItem.status = 'Repaid';
+            aggItem.remainingAmount = 0;
+        } else if (aggItem.remainingAmount < aggItem.totalAmount) {
+            aggItem.status = 'Partially Repaid';
+        } else {
+            aggItem.status = 'Pending';
         }
-    }
+    });
 
-    return aggregated.sort((a,b) => new Date(b.lastBorrowedDate).getTime() - new Date(a.lastBorrowedDate).getTime());
+    return Object.values(borrowedByName).sort((a,b) => new Date(b.lastBorrowedDate).getTime() - new Date(a.lastBorrowedDate).getTime());
 }
 
-export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status'>): Promise<Borrowed> {
+export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status' | 'repayments'>): Promise<Borrowed> {
     const newBorrowed: Borrowed = {
         ...item,
         id: `b${Date.now()}`,
         status: 'Pending',
+        repayments: []
     };
     borrowed.unshift(newBorrowed);
      // Add a corresponding income transaction
@@ -322,27 +326,42 @@ export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status'>): Promis
     return newBorrowed;
 }
 
-export async function updateBorrowedStatus(name: string, status: 'Pending' | 'Repaid'): Promise<number | null> {
-    let totalRepaidAmount = 0;
-    let itemFound = false;
+export async function addBorrowedRepayment(borrowedId: string, repaymentAmount: number, repaymentDate: string): Promise<Repayment | null> {
+    const item = borrowed.find(b => b.id === borrowedId);
+    if (!item) return null;
 
-    borrowed.forEach(item => {
-        if (item.name === name && item.status === 'Pending' && status === 'Repaid') {
-            item.status = status;
-            totalRepaidAmount += item.amount;
-            itemFound = true;
-        }
-    });
+    if (!item.repayments) {
+        item.repayments = [];
+    }
+    
+    const totalRepaid = item.repayments.reduce((acc, r) => acc + r.amount, 0);
+    const maxRepayable = item.amount - totalRepaid;
 
-     if (itemFound) {
-        addTransaction({
-            type: 'expense',
-            amount: totalRepaidAmount,
-            category: 'Loan Repaid',
-            notes: `Repaid loan to ${name}`,
-            date: new Date().toISOString().split('T')[0]
-        });
+    if (repaymentAmount > maxRepayable) {
+        throw new Error("Repayment amount cannot exceed the remaining balance.");
     }
 
-    return itemFound ? totalRepaidAmount : null;
+    const newRepayment: Repayment = {
+        id: `br${Date.now()}`,
+        amount: repaymentAmount,
+        date: repaymentDate,
+    };
+    item.repayments.push(newRepayment);
+
+    const newTotalRepaid = totalRepaid + repaymentAmount;
+    if (newTotalRepaid >= item.amount) {
+        item.status = 'Repaid';
+    } else {
+        item.status = 'Partially Repaid';
+    }
+    
+    addTransaction({
+        type: 'expense',
+        amount: newRepayment.amount,
+        category: 'Loan Repaid',
+        notes: `Repaid loan to ${item.name}`,
+        date: newRepayment.date
+    });
+
+    return newRepayment;
 }

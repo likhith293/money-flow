@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { addTransaction, addLoan, addRepayment, addBorrowed, updateBorrowedStatus, updateTransaction, deleteTransaction } from "@/lib/data";
+import { addTransaction, addLoan, addRepayment, addBorrowed, addBorrowedRepayment, updateTransaction, deleteTransaction } from "@/lib/data";
 
 const transactionSchema = z.object({
   id: z.string().optional(),
@@ -84,8 +84,16 @@ export async function addBorrowedAction(data: z.infer<typeof borrowedSchema>) {
     revalidatePath("/income");
 }
 
-export async function updateBorrowedStatusAction(name: string, status: 'Repaid') {
-    await updateBorrowedStatus(name, status);
+const borrowedRepaymentSchema = z.object({
+    borrowedId: z.string(),
+    amount: z.coerce.number().positive("Amount must be positive"),
+    date: z.string().min(1, "Repayment date is required"),
+});
+
+export async function addBorrowedRepaymentAction(data: z.infer<typeof borrowedRepaymentSchema>) {
+    const validatedData = borrowedRepaymentSchema.parse(data);
+    await addBorrowedRepayment(validatedData.borrowedId, validatedData.amount, validatedData.date);
+    
     revalidatePath("/");
     revalidatePath("/borrowed");
     revalidatePath("/expenses");

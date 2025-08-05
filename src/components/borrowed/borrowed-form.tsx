@@ -15,11 +15,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { addBorrowedAction } from "@/app/actions";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Calendar } from "../ui/calendar";
+import { format } from "date-fns";
 
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required." }),
   amount: z.coerce.number().positive({ message: "Amount must be positive." }),
-  borrowedDate: z.string().min(1, { message: "Borrowed date is required." }),
+  borrowedDate: z.date({ required_error: "Borrowed date is required." }),
 });
 
 export default function BorrowedForm() {
@@ -30,18 +35,21 @@ export default function BorrowedForm() {
     defaultValues: {
       name: "",
       amount: "" as any,
-      borrowedDate: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await addBorrowedAction(values);
+      const submissionData = {
+          ...values,
+          borrowedDate: format(values.borrowedDate, 'yyyy-MM-dd')
+      }
+      await addBorrowedAction(submissionData);
       toast({
         title: "Success",
         description: `Successfully added borrowed entry.`,
       });
-      form.reset({ name: "", amount: "" as any, borrowedDate: "" });
+      form.reset({ name: "", amount: "" as any, borrowedDate: undefined });
     } catch (error) {
       toast({
         variant: "destructive",
@@ -84,12 +92,40 @@ export default function BorrowedForm() {
           control={form.control}
           name="borrowedDate"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Borrowed Date</FormLabel>
-              <FormControl>
-                <Input type="date" {...field} value={field.value ?? ""} />
-              </FormControl>
-              <FormMessage />
+            <FormItem className="flex flex-col">
+                <FormLabel>Borrowed Date</FormLabel>
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <FormControl>
+                        <Button
+                        variant={"outline"}
+                        className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                        )}
+                        >
+                        {field.value ? (
+                            format(field.value, "PPP")
+                        ) : (
+                            <span>Pick a date</span>
+                        )}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                    </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                           date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                    />
+                    </PopoverContent>
+                </Popover>
+                <FormMessage />
             </FormItem>
           )}
         />

@@ -37,13 +37,15 @@ export type Borrowed = {
     name: string;
     amount: number;
     borrowedDate: string;
-    status: 'Pending' | 'Repaid';
+    status: 'Pending' | 'Repaid' | 'Partially Repaid';
+    repayments?: Repayment[];
 };
 
 export type AggregatedBorrowed = {
     name: string;
     totalAmount: number;
+    remainingAmount: number;
     lastBorrowedDate: string;
-    status: 'Pending' | 'Repaid';
-    borrowedIds: string[];
+    status: 'Pending' | 'Repaid' | 'Partially Repaid';
+    borrowed: Borrowed[];
 }
