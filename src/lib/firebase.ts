@@ -13,7 +13,12 @@ const firebaseConfig = {
 
 let app: FirebaseApp;
 let auth: Auth;
-const isFirebaseConfigured = !!firebaseConfig.apiKey;
+
+const isFirebaseConfigured =
+  firebaseConfig.apiKey &&
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId;
+
 
 if (isFirebaseConfigured) {
     if (!getApps().length) {
@@ -23,7 +28,7 @@ if (isFirebaseConfigured) {
     }
     auth = getAuth(app);
 } else {
-    console.error("Firebase API Key is missing. Please check your environment variables.");
+    console.error("Firebase configuration is missing. Please check your environment variables.");
 }
 
 // @ts-ignore

@@ -2,32 +2,29 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, onAuthStateChanged } from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '@/lib/firebase';
+import { User, onAuthStateChanged, Auth } from 'firebase/auth';
+import { app, auth as firebaseAuth, isFirebaseConfigured } from '@/lib/firebase';
 import { usePathname, useRouter } from 'next/navigation';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   isFirebaseConfigured: boolean;
+  auth: Auth | null;
 }
 
-const AuthContext = createContext<AuthContextType>({ user: null, loading: true, isFirebaseConfigured: false });
+const AuthContext = createContext<AuthContextType>({ user: null, loading: true, isFirebaseConfigured: false, auth: null });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+  const auth = isFirebaseConfigured ? firebaseAuth : null;
 
   useEffect(() => {
-    if (!isFirebaseConfigured) {
-        setLoading(false);
-        return;
-    }
     if (!auth) {
         setLoading(false);
-        console.error("Firebase Auth is not initialized. Check your Firebase config.");
         return;
     }
     
@@ -37,7 +34,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     return () => unsubscribe();
-  }, [isFirebaseConfigured]);
+  }, [auth]);
 
   useEffect(() => {
     if (loading) return;
@@ -68,7 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   }
 
-  return <AuthContext.Provider value={{ user, loading, isFirebaseConfigured }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, isFirebaseConfigured, auth }}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => useContext(AuthContext);
