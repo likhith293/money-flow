@@ -18,8 +18,6 @@ let auth: Auth;
 if (firebaseConfig.apiKey) {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
     auth = getAuth(app);
-} else {
-    console.error("Firebase API Key is missing. Please check your .env.local file.");
 }
 
 
