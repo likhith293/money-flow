@@ -15,5 +15,14 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+let app: FirebaseApp;
+if (getApps().length === 0) {
+    if (!firebaseConfig.apiKey) {
+        throw new Error("Missing Firebase API Key. Please make sure to set NEXT_PUBLIC_FIREBASE_API_KEY in your .env.local file");
+    }
+    app = initializeApp(firebaseConfig);
+} else {
+    app = getApp();
+}
+
 export const auth: Auth = getAuth(app);
