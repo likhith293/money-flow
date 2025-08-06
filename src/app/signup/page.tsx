@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -11,6 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/icons';
+import { useAuth } from '@/contexts/auth-context';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Terminal } from 'lucide-react';
 
 
 export default function SignupPage() {
@@ -20,6 +24,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const { isFirebaseConfigured } = useAuth();
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +33,11 @@ export default function SignupPage() {
       return;
     }
     setLoading(true);
+    if (!auth) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Firebase is not configured.' });
+        setLoading(false);
+        return;
+    }
     try {
       await createUserWithEmailAndPassword(auth, email, password);
       toast({ title: 'Account Created', description: 'Welcome! You can now log in.' });
@@ -55,6 +65,15 @@ export default function SignupPage() {
             <CardDescription>Enter your details to get started.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
+             {!isFirebaseConfigured && (
+                 <Alert variant="destructive">
+                    <Terminal className="h-4 w-4" />
+                    <AlertTitle>Firebase Not Configured</AlertTitle>
+                    <AlertDescription>
+                        Please add your Firebase credentials to a <code>.env.local</code> file to enable authentication.
+                    </AlertDescription>
+                </Alert>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -88,7 +107,7 @@ export default function SignupPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit" disabled={loading}>
+            <Button className="w-full" type="submit" disabled={loading || !isFirebaseConfigured}>
               {loading ? 'Creating Account...' : 'Sign Up'}
             </Button>
             <div className="text-center text-sm">

@@ -11,8 +11,8 @@ const firebaseConfig = {
     appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-let app: FirebaseApp;
-let auth: Auth;
+let app: FirebaseApp | undefined;
+let auth: Auth | undefined;
 
 // This check is crucial for Next.js server-side rendering
 if (firebaseConfig.apiKey) {
@@ -20,6 +20,4 @@ if (firebaseConfig.apiKey) {
     auth = getAuth(app);
 }
 
-
-// @ts-ignore
 export { app, auth };

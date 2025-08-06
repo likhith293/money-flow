@@ -9,21 +9,22 @@ import { usePathname, useRouter } from 'next/navigation';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  isFirebaseConfigured: boolean;
 }
 
-const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
+const AuthContext = createContext<AuthContextType>({ user: null, loading: true, isFirebaseConfigured: false });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+  const isFirebaseConfigured = !!auth;
 
   useEffect(() => {
     // If auth is not initialized, don't do anything.
-    if (!auth) {
+    if (!isFirebaseConfigured) {
         setLoading(false);
-        console.error("Firebase Auth is not initialized. Check your Firebase config.");
         return;
     }
 
@@ -33,11 +34,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isFirebaseConfigured]);
 
   useEffect(() => {
-    // Do not redirect if auth is not available or we are still loading.
-    if (loading || !auth) return;
+    // Do not redirect if firebase is not configured or we are still loading.
+    if (loading || !isFirebaseConfigured) return;
 
     const isAuthPage = pathname === '/login' || pathname === '/signup';
 
@@ -46,7 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (user && isAuthPage) {
       router.push('/');
     }
-  }, [user, loading, pathname, router]);
+  }, [user, loading, pathname, router, isFirebaseConfigured]);
 
 
   if (loading) {
@@ -57,25 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   }
 
-  // If firebase is not configured, we just render the children.
-  // This is useful for environments where you don't have firebase config.
-  if (!auth) {
-      const isAuthPage = pathname === '/login' || pathname === '/signup';
-      if (!isAuthPage) {
-          // Render a simple message on protected pages
-          return (
-            <div className="flex h-screen items-center justify-center text-center">
-                <div>
-                    <h1 className="text-2xl font-bold">Firebase Not Configured</h1>
-                    <p className="text-muted-foreground">Please add your Firebase credentials to a <code>.env.local</code> file to enable authentication.</p>
-                </div>
-            </div>
-          )
-      }
-  }
-
-
-  return <AuthContext.Provider value={{ user, loading }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, isFirebaseConfigured }}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => useContext(AuthContext);
