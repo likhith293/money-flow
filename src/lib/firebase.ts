@@ -13,9 +13,9 @@ const firebaseConfig = {
 
 let app: FirebaseApp;
 let auth: Auth;
+const isFirebaseConfigured = !!firebaseConfig.apiKey;
 
-// This check is crucial for Next.js server-side rendering
-if (firebaseConfig.apiKey) {
+if (isFirebaseConfigured) {
     if (!getApps().length) {
         app = initializeApp(firebaseConfig);
     } else {
@@ -26,6 +26,5 @@ if (firebaseConfig.apiKey) {
     console.error("Firebase API Key is missing. Please check your environment variables.");
 }
 
-
 // @ts-ignore
-export { app, auth };
+export { app, auth, isFirebaseConfigured };

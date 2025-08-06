@@ -64,7 +64,7 @@ export default function LoginPage() {
                     <Terminal className="h-4 w-4" />
                     <AlertTitle>Firebase Not Configured</AlertTitle>
                     <AlertDescription>
-                        Please add your Firebase credentials to your environment variables to enable authentication.
+                        Please create a `.env.local` file and add your Firebase credentials to enable authentication.
                     </AlertDescription>
                 </Alert>
             )}
@@ -77,6 +77,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={!isFirebaseConfigured}
               />
             </div>
             <div className="grid gap-2">
@@ -87,6 +88,7 @@ export default function LoginPage() {
                 required 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={!isFirebaseConfigured}
               />
             </div>
           </CardContent>
