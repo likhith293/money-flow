@@ -1,6 +1,3 @@
-
-'use client';
-
 import {
   Card,
   CardContent,
@@ -14,70 +11,11 @@ import RecentTransactions from "@/components/dashboard/recent-transactions";
 import { Scale, TrendingUp, TrendingDown, HandCoins, Landmark } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import MonthlySummaryChart from "@/components/dashboard/monthly-summary-chart";
-import { useAuth } from "@/hooks/use-auth";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
 
-interface SummaryData {
-  totalIncome: number;
-  totalExpenses: number;
-  balance: number;
-  totalLent: number;
-  totalBorrowed: number;
-}
-
-export default function DashboardPage() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
-  const [summary, setSummary] = useState<SummaryData | null>(null);
-  const [recentTransactions, setRecentTransactions] = useState<any[] | null>(null);
-  const [monthlySummary, setMonthlySummary] = useState<any[] | null>(null);
-  const [dataLoading, setDataLoading] = useState(true);
-
-  useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
-    }
-  }, [user, loading, router]);
-  
-  useEffect(() => {
-    if (user) {
-      const fetchData = async () => {
-        setDataLoading(true);
-        const [summaryData, transactionsData, monthlySummaryData] = await Promise.all([
-          getSummary(),
-          getTransactions({ limit: 5 }),
-          getMonthlySummary()
-        ]);
-        setSummary(summaryData);
-        setRecentTransactions(transactionsData);
-        setMonthlySummary(monthlySummaryData);
-        setDataLoading(false);
-      }
-      fetchData();
-    }
-  }, [user]);
-
-  if (loading || dataLoading || !summary || !recentTransactions || !monthlySummary) {
-    return (
-        <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-          <Skeleton className="h-8 w-48" />
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Skeleton className="h-[450px]" />
-            <Skeleton className="h-[450px]" />
-          </div>
-        </div>
-    )
-  }
-
+export default async function DashboardPage() {
+  const summary = await getSummary();
+  const recentTransactions = await getTransactions({ limit: 5 });
+  const monthlySummary = await getMonthlySummary();
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">

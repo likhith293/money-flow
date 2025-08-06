@@ -1,33 +1,12 @@
-
-'use client';
 import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Transaction } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 
 interface RecentTransactionsProps {
     transactions: Transaction[];
 }
-
-const containerVariants = {
-  hidden: { opacity: 1 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { y: 20, opacity: 0 },
-  visible: {
-    y: 0,
-    opacity: 1,
-  },
-};
 
 export default function RecentTransactions({ transactions }: RecentTransactionsProps) {
   if (transactions.length === 0) {
@@ -38,14 +17,9 @@ export default function RecentTransactions({ transactions }: RecentTransactionsP
     )
   }
   return (
-    <motion.div 
-      className="space-y-8"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className="space-y-8">
       {transactions.map(transaction => (
-        <motion.div key={transaction.id} className="flex items-center" variants={itemVariants}>
+        <div key={transaction.id} className="flex items-center">
             <Avatar className="h-9 w-9">
             <AvatarFallback className={cn(
                 transaction.type === 'income' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500',
@@ -63,8 +37,8 @@ export default function RecentTransactions({ transactions }: RecentTransactionsP
             )}>
             {transaction.type === 'income' ? '+' : '-'}{formatCurrency(transaction.amount)}
             </div>
-        </motion.div>
+        </div>
       ))}
-    </motion.div>
+    </div>
   );
 }

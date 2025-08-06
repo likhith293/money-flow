@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/icons";
-import { LayoutDashboard, ArrowUpRight, ArrowDownLeft, HandCoins, PiggyBank, ReceiptText, Landmark, LogOut } from "lucide-react";
+import { LayoutDashboard, ArrowUpRight, ArrowDownLeft, HandCoins, PiggyBank, ReceiptText, Landmark } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/sheet"
 import { Button } from "./ui/button";
 import { Menu } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
 
 const navigationItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -26,12 +25,6 @@ const navigationItems = [
 
 export function Header() {
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
-  
-  // Hide header on auth pages
-  if (pathname === '/login' || pathname === '/signup') {
-    return null;
-  }
 
   const navLinks = (
     <>
@@ -82,15 +75,6 @@ export function Header() {
               </nav>
             </SheetContent>
           </Sheet>
-        </div>
-
-        <div className="ml-auto">
-          {user && (
-            <Button variant="ghost" size="sm" onClick={signOut}>
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </Button>
-          )}
         </div>
       </div>
     </header>
