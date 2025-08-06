@@ -19,6 +19,7 @@ import { format } from "date-fns";
 import { Button } from "../ui/button";
 import { Separator } from "../ui/separator";
 import AddContributionForm from "./add-contribution-form";
+import { motion } from "framer-motion";
 
 interface GoalCardProps {
     goal: SavingsGoal;
@@ -48,7 +49,12 @@ export default function GoalCard({ goal }: GoalCardProps) {
     return (
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <Card className="cursor-pointer hover:shadow-lg transition-shadow">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+              >
+                <Card className="cursor-pointer hover:shadow-lg transition-shadow h-full">
                     <CardHeader>
                         <CardTitle>{goal.name}</CardTitle>
                         <CardDescription>Due by {format(new Date(goal.dueDate), "PPP")}</CardDescription>
@@ -63,6 +69,7 @@ export default function GoalCard({ goal }: GoalCardProps) {
                         </div>
                     </CardContent>
                 </Card>
+              </motion.div>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
