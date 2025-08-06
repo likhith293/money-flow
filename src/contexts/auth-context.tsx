@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, onAuthStateChanged, Auth } from 'firebase/auth';
-import { app, auth as firebaseAuth, isFirebaseConfigured } from '@/lib/firebase';
+import { auth as firebaseAuth, isFirebaseConfigured as firebaseConfigured } from '@/lib/firebase';
 import { usePathname, useRouter } from 'next/navigation';
 
 interface AuthContextType {
@@ -18,6 +18,7 @@ const AuthContext = createContext<AuthContextType>({ user: null, loading: true, 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isFirebaseConfigured, setIsFirebaseConfigured] = useState(firebaseConfigured);
   const router = useRouter();
   const pathname = usePathname();
   const auth = isFirebaseConfigured ? firebaseAuth : null;
