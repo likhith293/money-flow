@@ -52,6 +52,7 @@ let recurringPayments: RecurringPayment[] = [
 
 // --- TRANSACTIONS API ---
 export async function getTransactions(options?: { type?: 'income' | 'expense', limit?: number }): Promise<Transaction[]> {
+  console.log('DEBUG: Getting transactions with options:', options);
   let filteredTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
   if (options?.type) {
@@ -75,6 +76,7 @@ export async function addTransaction(transaction: Omit<Transaction, 'id'>): Prom
     newTransaction.status = 'Paid'; // Default to Paid if not provided
   }
   transactions.unshift(newTransaction);
+  console.log('DEBUG: Added transaction. Current transactions:', transactions);
   return newTransaction;
 }
 
@@ -87,6 +89,7 @@ export async function updateTransaction(id: string, data: Partial<Omit<Transacti
     }
 
     transactions[index] = { ...transactions[index], ...data };
+    console.log('DEBUG: Updated transaction. Current transactions:', transactions);
     return transactions[index];
 }
 
@@ -96,6 +99,7 @@ export async function deleteTransaction(id: string): Promise<void> {
         throw new Error("Cannot delete a transaction that is linked to another source.");
     }
     transactions = transactions.filter(t => t.id !== id);
+    console.log('DEBUG: Deleted transaction. Current transactions:', transactions);
 }
 
 export async function getSummary() {
@@ -239,6 +243,7 @@ export async function addLoan(loan: Omit<Loan, 'id' | 'status' | 'repayments'>):
     repayments: [],
   };
   loans.unshift(newLoan);
+  console.log('DEBUG: Added loan. Current loans:', loans);
   // Add a corresponding expense transaction
   await addTransaction({
       type: 'expense',
@@ -272,6 +277,7 @@ export async function addRepayment(loanId: string, repaymentAmount: number, repa
         date: repaymentDate,
     };
     loan.repayments.push(newRepayment);
+    console.log('DEBUG: Added repayment. Current loans:', loans);
 
     const newTotalRepaid = totalRepaid + repaymentAmount;
     if (newTotalRepaid >= loan.amount) {
@@ -351,6 +357,7 @@ export async function addBorrowed(item: Omit<Borrowed, 'id' | 'status' | 'repaym
         repayments: []
     };
     borrowed.unshift(newBorrowed);
+    console.log('DEBUG: Added borrowed item. Current borrowed:', borrowed);
      // Add a corresponding income transaction
     await addTransaction({
         type: 'income',
@@ -385,6 +392,7 @@ export async function addBorrowedRepayment(borrowedId: string, repaymentAmount: 
         date: repaymentDate,
     };
     item.repayments.push(newRepayment);
+    console.log('DEBUG: Added borrowed repayment. Current borrowed:', borrowed);
 
     const newTotalRepaid = totalRepaid + repaymentAmount;
     if (newTotalRepaid >= item.amount) {
@@ -417,6 +425,7 @@ export async function addSavingsGoal(goal: Omit<SavingsGoal, 'id' | 'savedAmount
         savedAmount: 0,
     };
     savingsGoals.unshift(newGoal);
+    console.log('DEBUG: Added savings goal. Current goals:', savingsGoals);
     return newGoal;
 }
 
@@ -434,6 +443,7 @@ export async function addContributionToGoal(goalId: string, amount: number, date
     }
 
     savingsGoals[goalIndex] = { ...goal, savedAmount: newSavedAmount };
+    console.log('DEBUG: Added contribution. Current goals:', savingsGoals);
 
     // Create a corresponding expense transaction
     await addTransaction({
@@ -471,6 +481,7 @@ export async function addRecurringPayment(payment: Omit<RecurringPayment, 'id'>)
         id: `rp${Date.now()}`
     };
     recurringPayments.unshift(newPayment);
+    console.log('DEBUG: Added recurring payment. Current payments:', recurringPayments);
     return newPayment;
 }
 
@@ -479,11 +490,13 @@ export async function updateRecurringPayment(id: string, data: Partial<Omit<Recu
     if (index === -1) return null;
 
     recurringPayments[index] = { ...recurringPayments[index], ...data };
+    console.log('DEBUG: Updated recurring payment. Current payments:', recurringPayments);
     return recurringPayments[index];
 }
 
 export async function deleteRecurringPayment(id: string): Promise<void> {
     recurringPayments = recurringPayments.filter(p => p.id !== id);
+    console.log('DEBUG: Deleted recurring payment. Current payments:', recurringPayments);
 }
 
 export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
@@ -493,6 +506,7 @@ export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
     }
     
     const payment = recurringPayments[paymentIndex];
+    console.log('DEBUG: Logging recurring payment as expense:', payment);
 
     // Log the expense
     await addTransaction({
@@ -513,4 +527,5 @@ export async function logRecurringPaymentAsExpense(id: string): Promise<void> {
     }
     
     recurringPayments[paymentIndex].nextPaymentDate = nextDate.toISOString().split('T')[0];
+    console.log('DEBUG: Updated next payment date. Current payments:', recurringPayments);
 }
