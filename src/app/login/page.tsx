@@ -64,7 +64,7 @@ export default function LoginPage() {
                     <Terminal className="h-4 w-4" />
                     <AlertTitle>Firebase Not Configured</AlertTitle>
                     <AlertDescription>
-                        Please add your Firebase credentials to a <code>.env.local</code> file to enable authentication.
+                        Please add your Firebase credentials to your environment variables to enable authentication.
                     </AlertDescription>
                 </Alert>
             )}

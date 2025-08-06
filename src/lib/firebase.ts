@@ -11,13 +11,21 @@ const firebaseConfig = {
     appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-let app: FirebaseApp | undefined;
-let auth: Auth | undefined;
+let app: FirebaseApp;
+let auth: Auth;
 
 // This check is crucial for Next.js server-side rendering
 if (firebaseConfig.apiKey) {
-    app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+    if (!getApps().length) {
+        app = initializeApp(firebaseConfig);
+    } else {
+        app = getApp();
+    }
     auth = getAuth(app);
+} else {
+    console.error("Firebase API Key is missing. Please check your environment variables.");
 }
 
+
+// @ts-ignore
 export { app, auth };

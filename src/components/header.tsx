@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -34,9 +35,11 @@ export function Header() {
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
-      toast({ title: "Logged out successfully" });
-      router.push("/login");
+      if(auth) {
+        await signOut(auth);
+        toast({ title: "Logged out successfully" });
+        router.push("/login");
+      }
     } catch (error) {
       toast({ variant: "destructive", title: "Logout failed", description: "Please try again." });
     }
