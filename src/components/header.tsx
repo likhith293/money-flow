@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { Avatar, AvatarFallback } from "./ui/avatar";
 
 const navigationItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -78,9 +79,17 @@ export function Header() {
               {navLinks}
             </nav>
           </div>
-          <Button variant="ghost" size="sm" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" /> Logout
-          </Button>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Avatar className="h-8 w-8">
+                <AvatarFallback>{user.email?.[0].toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <span className="text-sm text-muted-foreground">{user.email}</span>
+            </div>
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" /> Logout
+            </Button>
+          </div>
         </div>
         
         <div className="md:hidden flex justify-between w-full items-center">
@@ -98,6 +107,12 @@ export function Header() {
               </Link>
               <nav className="flex flex-col space-y-4">
                 {navLinks}
+                <div className="flex items-center gap-2 border-t pt-4 mt-4">
+                    <Avatar className="h-8 w-8">
+                        <AvatarFallback>{user.email?.[0].toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm text-muted-foreground truncate">{user.email}</span>
+                </div>
                  <Button variant="ghost" className="justify-start" onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" /> Logout
                 </Button>
