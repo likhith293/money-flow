@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import {
   Table,
   TableBody,
@@ -37,15 +38,20 @@ import TransactionForm from "./transaction-form";
 import { useToast } from "@/hooks/use-toast";
 import { deleteTransactionAction } from "@/app/actions";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
+import { expenseCategoriesConfig } from "@/lib/config";
+import { Badge } from "../ui/badge";
 
 interface TransactionsTableProps {
   title: string;
   transactions: Transaction[];
+  description: string;
 }
 
-export default function TransactionsTable({ title, transactions }: TransactionsTableProps) {
+export default function TransactionsTable({ title, description, transactions }: TransactionsTableProps) {
   const [isFormOpen, setFormOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | undefined>();
+  const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
+
   const { toast } = useToast();
 
   const handleEdit = (transaction: Transaction) => {
@@ -53,16 +59,33 @@ export default function TransactionsTable({ title, transactions }: TransactionsT
     setFormOpen(true);
   };
   
-  const handleDelete = async (id: string, type: 'income' | 'expense') => {
-      try {
-          await deleteTransactionAction(id, type);
-          toast({ title: "Success", description: "Transaction deleted successfully." });
-      } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : "Failed to delete transaction.";
-          toast({ variant: 'destructive', title: "Error", description: errorMessage });
-      }
+  const handleDeleteConfirm = async () => {
+    if (!transactionToDelete) return;
+    try {
+        await deleteTransactionAction(transactionToDelete.id, transactionToDelete.type);
+        toast({ title: "Success", description: "Transaction deleted successfully." });
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Failed to delete transaction.";
+        toast({ variant: 'destructive', title: "Error", description: errorMessage });
+    } finally {
+        setTransactionToDelete(null);
+    }
   };
 
+  const getCategoryDisplay = (category: string) => {
+    const config = expenseCategoriesConfig[category];
+    if (!config) {
+      return <Badge variant="secondary">{category}</Badge>;
+    }
+    const color = config.color;
+    // This is a trick to use dynamic colors with Tailwind.
+    // We can't do `bg-[${color}]/10` directly.
+    return (
+        <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold" style={{ backgroundColor: `${color}1A`, color: color }}>
+            {config.icon} {category}
+        </span>
+    );
+  }
 
   return (
     <>
@@ -84,10 +107,47 @@ export default function TransactionsTable({ title, transactions }: TransactionsT
             />
         </DialogContent>
       </Dialog>
+      
+      <AlertDialog open={!!transactionToDelete} onOpenChange={(open) => !open && setTransactionToDelete(null)}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>⚠️ Delete Expense?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Are you sure you want to delete this expense? This action cannot be undone.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                {transactionToDelete && (
+                    <div className="rounded-lg bg-muted/50 p-4 text-sm">
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Category:</span>
+                            <span>{transactionToDelete.category}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Amount:</span>
+                            <span className="font-semibold">{formatCurrency(transactionToDelete.amount)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Date:</span>
+                            <span>{new Date(transactionToDelete.date).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                )}
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction 
+                        onClick={handleDeleteConfirm}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                        Delete
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
       <Card>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
-          <CardDescription>A list of your recent {title.toLowerCase()}.</CardDescription>
+          <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -103,15 +163,15 @@ export default function TransactionsTable({ title, transactions }: TransactionsT
             <TableBody>
               {transactions.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">
-                    No transactions found.
+                  <TableCell colSpan={5} className="text-center h-24">
+                    No transactions match the current filters.
                   </TableCell>
                 </TableRow>
               )}
               {transactions.map((transaction) => (
                 <TableRow key={transaction.id}>
                   <TableCell>{new Date(transaction.date).toLocaleDateString()}</TableCell>
-                  <TableCell>{transaction.category}</TableCell>
+                  <TableCell>{getCategoryDisplay(transaction.category)}</TableCell>
                   <TableCell>{transaction.notes || '-'}</TableCell>
                   <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
                   <TableCell className="text-right">
@@ -146,44 +206,30 @@ export default function TransactionsTable({ title, transactions }: TransactionsT
                         </TooltipProvider>
 
                         <DropdownMenuSeparator />
-                        <AlertDialog>
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <div>
-                                            <AlertDialogTrigger asChild>
-                                                <DropdownMenuItem 
-                                                    onSelect={(e) => e.preventDefault()}
-                                                    disabled={!!transaction.source}
-                                                    className={transaction.source ? 'text-red-500/50 cursor-not-allowed' : 'text-red-500'}
-                                                >
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    <span>Delete</span>
-                                                </DropdownMenuItem>
-                                            </AlertDialogTrigger>
-                                        </div>
-                                    </TooltipTrigger>
-                                     {transaction.source && (
-                                        <TooltipContent>
-                                            <p>This transaction is linked to another source and cannot be deleted here.</p>
-                                        </TooltipContent>
-                                    )}
-                                </Tooltip>
-                            </TooltipProvider>
-
-                             <AlertDialogContent>
-                                <AlertDialogHeader>
-                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete this transaction.
-                                </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDelete(transaction.id, transaction.type)}>Delete</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div>
+                                        <DropdownMenuItem 
+                                            onSelect={(e) => {
+                                                e.preventDefault();
+                                                if (!transaction.source) setTransactionToDelete(transaction);
+                                            }}
+                                            disabled={!!transaction.source}
+                                            className={transaction.source ? 'text-red-500/50 cursor-not-allowed' : 'text-red-500 focus:text-red-500'}
+                                        >
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Delete</span>
+                                        </DropdownMenuItem>
+                                    </div>
+                                </TooltipTrigger>
+                                 {transaction.source && (
+                                    <TooltipContent>
+                                        <p>This transaction is linked to another source and cannot be deleted here.</p>
+                                    </TooltipContent>
+                                )}
+                            </Tooltip>
+                        </TooltipProvider>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

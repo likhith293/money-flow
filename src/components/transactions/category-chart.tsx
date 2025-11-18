@@ -2,6 +2,7 @@
 
 import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts"
 import { formatCurrency } from "@/lib/utils";
+import { expenseCategoriesConfig } from "@/lib/config";
 
 interface CategoryChartProps {
   data: {
@@ -10,7 +11,6 @@ interface CategoryChartProps {
   }[];
 }
 
-const COLORS = ['#008080', '#64748b', '#0ea5e9', '#f97316', '#8b5cf6', '#ec4899'];
 
 export default function CategoryChart({ data }: CategoryChartProps) {
     if (data.length === 0) {
@@ -20,6 +20,12 @@ export default function CategoryChart({ data }: CategoryChartProps) {
             </div>
         )
     }
+
+    const chartData = data.map(item => ({
+        ...item,
+        fill: expenseCategoriesConfig[item.name]?.color || '#64748b'
+    }))
+
   return (
     <ResponsiveContainer width="100%" height="100%">
       <PieChart>
@@ -37,7 +43,7 @@ export default function CategoryChart({ data }: CategoryChartProps) {
           }}
         />
         <Pie
-          data={data}
+          data={chartData}
           cx="50%"
           cy="50%"
           labelLine={false}
@@ -47,8 +53,8 @@ export default function CategoryChart({ data }: CategoryChartProps) {
           nameKey="name"
           label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
         >
-          {data.map((entry, index) => (
-            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+          {chartData.map((entry, index) => (
+            <Cell key={`cell-${index}`} fill={entry.fill} />
           ))}
         </Pie>
       </PieChart>

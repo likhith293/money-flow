@@ -32,6 +32,7 @@ import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "../ui/calendar";
 import { format } from "date-fns";
+import { expenseCategoriesConfig } from "@/lib/config";
 
 const formSchema = z.object({
   id: z.string().optional(),
@@ -45,7 +46,7 @@ const formSchema = z.object({
 
 
 const incomeCategories = ["Salary", "Freelance", "Investment", "Gift", "Consulting", "Other"];
-const expenseCategories = ["Groceries", "Rent", "Transport", "Utilities", "Entertainment", "Savings", "Loan Repaid", "Loan Lent", "Other"];
+const expenseCategories = Object.keys(expenseCategoriesConfig);
 
 interface TransactionFormProps {
     type: 'income' | 'expense';

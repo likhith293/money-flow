@@ -1,0 +1,104 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { expenseCategoriesConfig } from "@/lib/config";
+import { Filter, X } from "lucide-react";
+
+export type Filters = {
+    dateRange: 'all' | 'this-month' | 'last-30-days' | 'last-3-months';
+    category: 'all' | string;
+    minAmount: number | '';
+    maxAmount: number | '';
+    sortBy: 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'category-asc';
+}
+
+interface ExpensesFilterProps {
+    filters: Filters;
+    setFilters: React.Dispatch<React.SetStateAction<Filters>>;
+    hasActiveFilters: boolean;
+    resetFilters: () => void;
+}
+
+const categories = ["All Categories", ...Object.keys(expenseCategoriesConfig)];
+
+export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFilters }: ExpensesFilterProps) {
+    const handleFilterChange = (key: keyof Filters, value: string | number) => {
+        setFilters(prev => ({ ...prev, [key]: value }));
+    };
+
+    return (
+        <div className="rounded-lg bg-card p-4 border shadow-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                <div className="flex items-center gap-2 xl:col-span-1">
+                    <Filter className="h-5 w-5 text-muted-foreground" />
+                    <h3 className="font-semibold">Filters</h3>
+                </div>
+                
+                {/* Date Range */}
+                <Select value={filters.dateRange} onValueChange={(value) => handleFilterChange('dateRange', value)}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select date range" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Time</SelectItem>
+                        <SelectItem value="this-month">This Month</SelectItem>
+                        <SelectItem value="last-30-days">Last 30 Days</SelectItem>
+                        <SelectItem value="last-3-months">Last 3 Months</SelectItem>
+                    </SelectContent>
+                </Select>
+
+                {/* Category */}
+                <Select value={filters.category} onValueChange={(value) => handleFilterChange('category', value)}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {categories.map(cat => <SelectItem key={cat} value={cat === "All Categories" ? "all" : cat}>{cat}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+
+                {/* Amount Range */}
+                <div className="flex items-center gap-2">
+                    <Input 
+                        type="number" 
+                        placeholder="Min ₹" 
+                        value={filters.minAmount}
+                        onChange={(e) => handleFilterChange('minAmount', e.target.value === '' ? '' : Number(e.target.value))}
+                        className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                     <span className="text-muted-foreground">-</span>
+                    <Input 
+                        type="number" 
+                        placeholder="Max ₹" 
+                        value={filters.maxAmount}
+                        onChange={(e) => handleFilterChange('maxAmount', e.target.value === '' ? '' : Number(e.target.value))}
+                        className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                </div>
+
+                {/* Sort By */}
+                <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Sort by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="date-desc">Date (Newest)</SelectItem>
+                        <SelectItem value="date-asc">Date (Oldest)</SelectItem>
+                        <SelectItem value="amount-desc">Amount (High to Low)</SelectItem>
+                        <SelectItem value="amount-asc">Amount (Low to High)</SelectItem>
+                        <SelectItem value="category-asc">Category (A-Z)</SelectItem>
+                    </SelectContent>
+                </Select>
+                
+                {hasActiveFilters && (
+                    <Button variant="ghost" onClick={resetFilters} className="flex items-center gap-2">
+                        <X className="h-4 w-4" />
+                        Reset
+                    </Button>
+                )}
+            </div>
+        </div>
+    );
+}
