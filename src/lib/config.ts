@@ -5,9 +5,9 @@ export const expenseCategoriesConfig: Record<string, { color: string; icon: stri
     "Transport": { color: "#3b82f6", icon: "🚗" },
     "Utilities": { color: "#f59e0b", icon: "⚡" },
     "Entertainment": { color: "#ec4899", icon: "🎬" },
+    "Healthcare": { color: "#10b981", icon: "🏥" },
     "Savings": { color: "#10b981", icon: "🐖" },
     "Loan Repaid": { color: "#f43f5e", icon: "💸" },
     "Loan Lent": { color: "#ef4444", icon: "🤝" },
-    "Healthcare": { color: "#10b981", icon: "🏥" },
     "Other": { color: "#64748b", icon: "📋" },
 };

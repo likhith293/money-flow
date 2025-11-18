@@ -37,10 +37,10 @@ import { expenseCategoriesConfig } from "@/lib/config";
 const formSchema = z.object({
   id: z.string().optional(),
   type: z.enum(["income", "expense"]),
-  amount: z.coerce.number().positive({ message: "Amount must be positive." }),
+  amount: z.coerce.number().positive({ message: "Amount must be positive." }).min(1).max(1000000),
   category: z.string().min(1, { message: "Category is required." }),
-  date: z.date({ required_error: "Date is required" }),
-  notes: z.string().optional(),
+  date: z.date({ required_error: "Date is required" }).max(new Date(), { message: "Date cannot be in the future." }),
+  notes: z.string().max(500, { message: "Notes cannot exceed 500 characters." }).optional(),
   status: z.enum(["Paid", "Worked but not paid"]).optional(),
 });
 

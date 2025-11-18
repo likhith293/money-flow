@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -29,7 +30,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "../ui/button";
 import { useState } from "react";
@@ -63,7 +63,7 @@ export default function TransactionsTable({ title, description, transactions }: 
     if (!transactionToDelete) return;
     try {
         await deleteTransactionAction(transactionToDelete.id, transactionToDelete.type);
-        toast({ title: "Success", description: "Transaction deleted successfully." });
+        toast({ title: "Success", description: "Expense deleted successfully." });
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Failed to delete transaction.";
         toast({ variant: 'destructive', title: "Error", description: errorMessage });
@@ -113,7 +113,7 @@ export default function TransactionsTable({ title, description, transactions }: 
                 <AlertDialogHeader>
                 <AlertDialogTitle>⚠️ Delete Expense?</AlertDialogTitle>
                 <AlertDialogDescription>
-                    Are you sure you want to delete this expense? This action cannot be undone.
+                    This will permanently remove this expense. This action cannot be undone.
                 </AlertDialogDescription>
                 </AlertDialogHeader>
                 {transactionToDelete && (
@@ -136,7 +136,7 @@ export default function TransactionsTable({ title, description, transactions }: 
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction 
                         onClick={handleDeleteConfirm}
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        variant="destructive"
                     >
                         Delete
                     </AlertDialogAction>

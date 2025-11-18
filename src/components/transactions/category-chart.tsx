@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts"
@@ -23,7 +24,7 @@ export default function CategoryChart({ data }: CategoryChartProps) {
 
     const chartData = data.map(item => ({
         ...item,
-        fill: expenseCategoriesConfig[item.name]?.color || '#64748b'
+        fill: expenseCategoriesConfig[item.name]?.color || '#64748b' // fallback color
     }))
 
   return (

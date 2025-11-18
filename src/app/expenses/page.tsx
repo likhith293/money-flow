@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -5,7 +6,6 @@ import { getTransactions, getExpenseByCategory, getRecurringPayments } from "@/l
 import TransactionsTable from "@/components/transactions/transactions-table";
 import { Card, CardContent } from "@/components/ui/card";
 import TransactionForm from "@/components/transactions/transaction-form";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import CategoryChart from "@/components/transactions/category-chart";
 import LogRecurringExpense from "@/components/recurring/log-recurring-expense";
 import { SectionHeader } from "@/components/shared/section-header";
@@ -82,10 +82,10 @@ export default function ExpensesPage() {
     
     // Amount
     if (filters.minAmount !== '') {
-        filtered = filtered.filter(t => t.amount >= filters.minAmount);
+        filtered = filtered.filter(t => t.amount >= Number(filters.minAmount));
     }
     if (filters.maxAmount !== '') {
-        filtered = filtered.filter(t => t.amount <= filters.maxAmount);
+        filtered = filtered.filter(t => t.amount <= Number(filters.maxAmount));
     }
     
     // Sort
@@ -130,7 +130,7 @@ export default function ExpensesPage() {
                             description="Track a new one-time expenditure."
                         />
                         <Card>
-                            <CardContent>
+                            <CardContent className="pt-6">
                                 <TransactionForm type="expense" />
                             </CardContent>
                         </Card>
