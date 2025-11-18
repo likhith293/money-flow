@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -40,42 +41,17 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
     const [isFormOpen, setFormOpen] = React.useState(false);
     const [selectedTransaction, setSelectedTransaction] = React.useState<Transaction | undefined>();
     const { toast } = useToast();
+    const [transactionToDelete, setTransactionToDelete] = React.useState<Transaction | null>(null);
 
-
-    const incomeTransactions = React.useMemo(() => {
-        return allTransactions.filter(t => t.type === 'income');
+    const incomeDates = React.useMemo(() => {
+        const dates = new Set<string>();
+        allTransactions.forEach(t => {
+            if (t.type === 'income') {
+                dates.add(startOfDay(new Date(t.date)).toISOString());
+            }
+        });
+        return Array.from(dates).map(d => new Date(d));
     }, [allTransactions]);
-
-    const { paidDates, workedButUnpaidDates, mixedDates } = React.useMemo(() => {
-        const dateStatus: Record<string, Set<Transaction['status']>> = {};
-        
-        incomeTransactions.forEach(t => {
-            const day = startOfDay(new Date(t.date)).toISOString();
-            if (!dateStatus[day]) {
-                dateStatus[day] = new Set();
-            }
-            if(t.status) {
-                dateStatus[day].add(t.status);
-            }
-        });
-
-        const paidDates: Date[] = [];
-        const workedButUnpaidDates: Date[] = [];
-        const mixedDates: Date[] = [];
-
-        Object.entries(dateStatus).forEach(([dateStr, statuses]) => {
-            const date = new Date(dateStr);
-            if (statuses.has('Paid') && statuses.has('Worked but not paid')) {
-                mixedDates.push(date);
-            } else if (statuses.has('Paid')) {
-                paidDates.push(date);
-            } else if (statuses.has('Worked but not paid')) {
-                workedButUnpaidDates.push(date);
-            }
-        });
-        
-        return { paidDates, workedButUnpaidDates, mixedDates };
-    }, [incomeTransactions]);
 
     const handleDateSelect = (date: Date | undefined) => {
         if (!date) return;
@@ -90,17 +66,20 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
         setFormOpen(true);
     };
 
-    const handleDelete = async (id: string) => {
+    const handleDeleteConfirm = async () => {
+        if (!transactionToDelete) return;
         try {
-            await deleteTransactionAction(id, 'income');
+            await deleteTransactionAction(transactionToDelete.id, 'income');
             toast({ title: "Success", description: "Transaction deleted successfully." });
+            setTransactionToDelete(null);
+            setFormOpen(false);
+            setSelectedDate(undefined);
         } catch (error) {
             toast({ variant: 'destructive', title: "Error", description: "Failed to delete transaction." });
         }
     };
 
-
-    const entriesForSelectedDate = selectedDate ? incomeTransactions.filter(t => isEqual(startOfDay(new Date(t.date)), selectedDate)) : [];
+    const entriesForSelectedDate = selectedDate ? allTransactions.filter(t => t.type === 'income' && isEqual(startOfDay(new Date(t.date)), selectedDate)) : [];
     
     const isEditing = !!selectedTransaction;
     const dialogTitle = isEditing ? `Edit Income for ${selectedDate ? format(selectedDate, 'PPP') : ''}` : `Income for ${selectedDate ? format(selectedDate, 'PPP') : ''}`;
@@ -109,6 +88,41 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
 
     return (
         <div className="w-full">
+            <AlertDialog open={!!transactionToDelete} onOpenChange={(open) => !open && setTransactionToDelete(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>⚠️ Delete Transaction?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This will permanently remove this income record. This action cannot be undone.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    {transactionToDelete && (
+                        <div className="rounded-lg bg-muted/50 p-4 text-sm">
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Category:</span>
+                                <span>{transactionToDelete.category}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Amount:</span>
+                                <span className="font-semibold">{formatCurrency(transactionToDelete.amount)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Date:</span>
+                                <span>{new Date(transactionToDelete.date).toLocaleDateString()}</span>
+                            </div>
+                        </div>
+                    )}
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction 
+                            onClick={handleDeleteConfirm}
+                            variant="destructive"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <Dialog open={isFormOpen} onOpenChange={(isOpen) => {
                  setFormOpen(isOpen);
                  if (!isOpen) {
@@ -127,7 +141,7 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
                         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
                         month: "space-y-4 w-full",
                         table: "w-full border-collapse space-y-1",
-                        head_row: "flex justify-between",
+                        head_row: "flex justify-between px-1",
                         row: "flex w-full mt-2 justify-between",
                         day: cn(
                             "relative h-9 w-9 p-0 font-normal",
@@ -135,17 +149,12 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
                         ),
                         day_selected: "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
                         day_today: "bg-accent text-accent-foreground",
-                        day_mixed: "day-mixed-gradient",
                     }}
                     modifiers={{
-                        paid: paidDates,
-                        worked: workedButUnpaidDates,
-                        mixed: mixedDates,
+                        income: incomeDates,
                     }}
                     modifiersClassNames={{
-                        paid: "bg-primary/80 text-primary-foreground",
-                        worked: "bg-primary/20",
-                        mixed: "day-mixed-gradient text-primary-foreground",
+                        income: "bg-primary/20",
                     }}
                 />
                  <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -174,25 +183,9 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
                                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(entry)}>
                                                 <Pencil className="h-4 w-4" />
                                             </Button>
-                                            <AlertDialog>
-                                              <AlertDialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500 hover:text-red-600">
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                              </AlertDialogTrigger>
-                                              <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                  <AlertDialogDescription>
-                                                    This action cannot be undone. This will permanently delete this transaction.
-                                                  </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                  <AlertDialogAction onClick={() => handleDelete(entry.id)}>Delete</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                              </AlertDialogContent>
-                                            </AlertDialog>
+                                             <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500 hover:text-red-600" onClick={() => setTransactionToDelete(entry)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
                                         </div>
                                     </div>
                                 ))}

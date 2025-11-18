@@ -1,5 +1,7 @@
+
 "use client";
 
+import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -16,25 +18,33 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { addBorrowedAction } from "@/app/actions";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CalendarIcon, Check, ChevronsUpDown } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
 import { Calendar } from "../ui/calendar";
 import { format } from "date-fns";
 
 const formSchema = z.object({
-  name: z.string().min(1, { message: "Name is required." }),
-  amount: z.coerce.number().positive({ message: "Amount must be positive." }),
-  borrowedDate: z.date({ required_error: "Borrowed date is required." }),
+  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  amount: z.coerce.number().positive({ message: "Amount must be positive." }).min(1).max(10000000),
+  borrowedDate: z.date({ required_error: "Borrowed date is required." }).max(new Date(), { message: "Date cannot be in the future." }),
 });
 
-export default function BorrowedForm() {
+interface BorrowedFormProps {
+    existingNames: string[];
+}
+
+export default function BorrowedForm({ existingNames }: BorrowedFormProps) {
   const { toast } = useToast();
+  const [open, setOpen] = React.useState(false);
+  const [inputValue, setInputValue] = React.useState("");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
       amount: "" as any,
+      borrowedDate: new Date(),
     },
   });
 
@@ -49,7 +59,8 @@ export default function BorrowedForm() {
         title: "Success",
         description: `Successfully added borrowed entry.`,
       });
-      form.reset({ name: "", amount: "" as any, borrowedDate: undefined });
+      form.reset({ name: "", amount: "" as any, borrowedDate: new Date() });
+      setInputValue("");
     } catch (error) {
       toast({
         variant: "destructive",
@@ -66,11 +77,65 @@ export default function BorrowedForm() {
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="flex flex-col">
               <FormLabel>Person's Name</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g. John Doe" {...field} />
-              </FormControl>
+                <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                        <FormControl>
+                        <Button
+                            variant="outline"
+                            role="combobox"
+                            className={cn(
+                            "w-full justify-between",
+                            !field.value && "text-muted-foreground"
+                            )}
+                        >
+                            {field.value || "Select or type a name"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                        </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput 
+                              placeholder="Search name or add new..."
+                              value={inputValue}
+                              onValueChange={setInputValue}
+                            />
+                             <CommandList>
+                                <CommandEmpty>
+                                  <Button variant="ghost" className="w-full" onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      form.setValue("name", inputValue, { shouldValidate: true });
+                                      setOpen(false);
+                                  }}>
+                                    Add "{inputValue}"
+                                  </Button>
+                                </CommandEmpty>
+                                <CommandGroup>
+                                {existingNames.map((name) => (
+                                    <CommandItem
+                                      value={name}
+                                      key={name}
+                                      onSelect={(currentValue) => {
+                                        form.setValue("name", currentValue === field.value ? "" : name, { shouldValidate: true })
+                                        setOpen(false)
+                                      }}
+                                    >
+                                    <Check
+                                        className={cn(
+                                        "mr-2 h-4 w-4",
+                                        name === field.value ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {name}
+                                    </CommandItem>
+                                ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
               <FormMessage />
             </FormItem>
           )}
@@ -129,7 +194,7 @@ export default function BorrowedForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting || !form.formState.isValid}>
           {form.formState.isSubmitting ? "Adding..." : "Add Borrowed Money"}
         </Button>
       </form>

@@ -25,9 +25,9 @@ import { Calendar } from "../ui/calendar";
 import { format } from "date-fns";
 
 const formSchema = z.object({
-  name: z.string().min(1, { message: "Name is required." }),
-  amount: z.coerce.number().positive({ message: "Amount must be positive." }),
-  lentDate: z.date({ required_error: "Lent date is required." }),
+  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  amount: z.coerce.number().positive({ message: "Amount must be positive." }).min(1).max(10000000),
+  lentDate: z.date({ required_error: "Lent date is required." }).max(new Date(), { message: "Date cannot be in the future." }),
 });
 
 interface LentFormProps {
@@ -44,6 +44,7 @@ export default function LentForm({ existingNames }: LentFormProps) {
     defaultValues: {
       name: "",
       amount: "" as any,
+      lentDate: new Date(),
     },
   });
 
@@ -58,7 +59,7 @@ export default function LentForm({ existingNames }: LentFormProps) {
         title: "Success",
         description: `Successfully added loan entry.`,
       });
-      form.reset({ name: "", amount: "" as any, lentDate: undefined });
+      form.reset({ name: "", amount: "" as any, lentDate: new Date() });
       setInputValue("");
     } catch (error) {
       toast({
@@ -105,7 +106,7 @@ export default function LentForm({ existingNames }: LentFormProps) {
                                 <CommandEmpty>
                                   <Button variant="ghost" className="w-full" onMouseDown={(e) => {
                                       e.preventDefault();
-                                      field.onChange(inputValue);
+                                      form.setValue("name", inputValue, { shouldValidate: true });
                                       setOpen(false);
                                   }}>
                                     Add "{inputValue}"
@@ -116,8 +117,8 @@ export default function LentForm({ existingNames }: LentFormProps) {
                                     <CommandItem
                                       value={name}
                                       key={name}
-                                      onSelect={(currentValue) => {
-                                        form.setValue("name", currentValue === field.value ? "" : currentValue)
+                                      onSelect={() => {
+                                        form.setValue("name", name, { shouldValidate: true })
                                         setOpen(false)
                                       }}
                                     >
@@ -193,7 +194,7 @@ export default function LentForm({ existingNames }: LentFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting || !form.formState.isValid}>
           {form.formState.isSubmitting ? "Adding..." : "Add Loan"}
         </Button>
       </form>

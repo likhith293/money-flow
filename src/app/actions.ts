@@ -165,5 +165,3 @@ export async function logRecurringPaymentExpenseAction(id: string) {
     revalidatePath("/expenses");
     revalidatePath("/");
 }
-
-    

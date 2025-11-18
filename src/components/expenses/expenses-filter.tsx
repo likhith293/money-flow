@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { expenseCategoriesConfig } from "@/lib/config";
+import { expenseCategoriesConfig, incomeCategoriesConfig } from "@/lib/config";
 import { Filter, X } from "lucide-react";
 
 export type Filters = {
@@ -20,14 +20,18 @@ interface ExpensesFilterProps {
     setFilters: React.Dispatch<React.SetStateAction<Filters>>;
     hasActiveFilters: boolean;
     resetFilters: () => void;
+    type?: 'expense' | 'income';
 }
 
-const categories = ["All Categories", ...Object.keys(expenseCategoriesConfig)];
+const expenseCategories = ["All Categories", ...Object.keys(expenseCategoriesConfig)];
+const incomeCategories = ["All Categories", ...Object.keys(incomeCategoriesConfig)];
 
-export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFilters }: ExpensesFilterProps) {
+export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFilters, type = 'expense' }: ExpensesFilterProps) {
     const handleFilterChange = (key: keyof Filters, value: string | number) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
+
+    const categories = type === 'expense' ? expenseCategories : incomeCategories;
 
     return (
         <div className="rounded-lg bg-card p-4 border shadow-sm">
@@ -61,7 +65,7 @@ export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFil
                 </Select>
 
                 {/* Amount Range */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row items-center gap-2">
                     <Input 
                         type="number" 
                         placeholder="Min ₹" 
@@ -69,7 +73,7 @@ export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFil
                         onChange={(e) => handleFilterChange('minAmount', e.target.value === '' ? '' : Number(e.target.value))}
                         className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
-                     <span className="text-muted-foreground">-</span>
+                     <span className="text-muted-foreground hidden sm:inline">-</span>
                     <Input 
                         type="number" 
                         placeholder="Max ₹" 

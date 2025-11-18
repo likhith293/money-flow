@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 
 export default async function BorrowedPage() {
   const borrowed = await getAggregatedBorrowed();
+  const existingNames = Array.from(new Set(borrowed.map(b => b.name)));
 
   return (
     <div className="container mx-auto py-10">
@@ -16,7 +17,7 @@ export default async function BorrowedPage() {
                     <CardDescription>Track money you have borrowed from others.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <BorrowedForm />
+                    <BorrowedForm existingNames={existingNames} />
                 </CardContent>
             </Card>
         </div>

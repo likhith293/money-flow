@@ -11,3 +11,14 @@ export const expenseCategoriesConfig: Record<string, { color: string; icon: stri
     "Loan Lent": { color: "#ef4444", icon: "🤝" },
     "Other": { color: "#64748b", icon: "📋" },
 };
+
+export const incomeCategoriesConfig: Record<string, { color: string; icon: string; }> = {
+    "Salary": { color: "#3b82f6", icon: "💼" },
+    "Freelance": { color: "#8b5cf6", icon: "💻" },
+    "Consulting": { color: "#10b981", icon: "🤝" },
+    "Investment": { color: "#f59e0b", icon: "📈" },
+    "Gift": { color: "#ec4899", icon: "🎁" },
+    "Loan Repayment": { color: "#22c55e", icon: "💸" },
+    "Loan Borrowed": { color: "#ef4444", icon: "🏦" },
+    "Other": { color: "#64748b", icon: "📋" },
+};

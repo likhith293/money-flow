@@ -38,7 +38,7 @@ import TransactionForm from "./transaction-form";
 import { useToast } from "@/hooks/use-toast";
 import { deleteTransactionAction } from "@/app/actions";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
-import { expenseCategoriesConfig } from "@/lib/config";
+import { expenseCategoriesConfig, incomeCategoriesConfig } from "@/lib/config";
 import { Badge } from "../ui/badge";
 
 interface TransactionsTableProps {
@@ -63,7 +63,7 @@ export default function TransactionsTable({ title, description, transactions }: 
     if (!transactionToDelete) return;
     try {
         await deleteTransactionAction(transactionToDelete.id, transactionToDelete.type);
-        toast({ title: "Success", description: "Expense deleted successfully." });
+        toast({ title: "Success", description: "Transaction deleted successfully." });
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Failed to delete transaction.";
         toast({ variant: 'destructive', title: "Error", description: errorMessage });
@@ -72,17 +72,17 @@ export default function TransactionsTable({ title, description, transactions }: 
     }
   };
 
-  const getCategoryDisplay = (category: string) => {
-    const config = expenseCategoriesConfig[category];
-    if (!config) {
-      return <Badge variant="secondary">{category}</Badge>;
+  const getCategoryDisplay = (transaction: Transaction) => {
+    const config = transaction.type === 'expense' ? expenseCategoriesConfig : incomeCategoriesConfig;
+    const categoryConfig = config[transaction.category];
+
+    if (!categoryConfig) {
+      return <Badge variant="secondary">{transaction.category}</Badge>;
     }
-    const color = config.color;
-    // This is a trick to use dynamic colors with Tailwind.
-    // We can't do `bg-[${color}]/10` directly.
+    const color = categoryConfig.color;
     return (
         <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold" style={{ backgroundColor: `${color}1A`, color: color }}>
-            {config.icon} {category}
+            {categoryConfig.icon} {transaction.category}
         </span>
     );
   }
@@ -111,9 +111,9 @@ export default function TransactionsTable({ title, description, transactions }: 
       <AlertDialog open={!!transactionToDelete} onOpenChange={(open) => !open && setTransactionToDelete(null)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                <AlertDialogTitle>⚠️ Delete Expense?</AlertDialogTitle>
+                <AlertDialogTitle>⚠️ Delete Transaction?</AlertDialogTitle>
                 <AlertDialogDescription>
-                    This will permanently remove this expense. This action cannot be undone.
+                    This will permanently remove this transaction. This action cannot be undone.
                 </AlertDialogDescription>
                 </AlertDialogHeader>
                 {transactionToDelete && (
@@ -150,93 +150,95 @@ export default function TransactionsTable({ title, description, transactions }: 
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Notes</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transactions.length === 0 && (
+          <div className="overflow-x-auto">
+            <Table className="min-w-full">
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center h-24">
-                    No transactions match the current filters.
-                  </TableCell>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Notes</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
-              )}
-              {transactions.map((transaction) => (
-                <TableRow key={transaction.id}>
-                  <TableCell>{new Date(transaction.date).toLocaleDateString()}</TableCell>
-                  <TableCell>{getCategoryDisplay(transaction.category)}</TableCell>
-                  <TableCell>{transaction.notes || '-'}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <div className="w-full">
-                                        <DropdownMenuItem
-                                            onClick={() => handleEdit(transaction)}
-                                            disabled={!!transaction.source}
-                                            className={transaction.source ? 'cursor-not-allowed' : ''}
-                                        >
-                                            <Pencil className="mr-2 h-4 w-4" />
-                                            <span>Edit</span>
-                                        </DropdownMenuItem>
-                                    </div>
-                                </TooltipTrigger>
-                                {transaction.source && (
-                                <TooltipContent>
-                                    <p>This transaction is linked to another source and cannot be edited here.</p>
-                                </TooltipContent>
-                                )}
-                            </Tooltip>
-                        </TooltipProvider>
+              </TableHeader>
+              <TableBody>
+                {transactions.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center h-24">
+                      No transactions match the current filters.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {transactions.map((transaction) => (
+                  <TableRow key={transaction.id}>
+                    <TableCell>{new Date(transaction.date).toLocaleDateString()}</TableCell>
+                    <TableCell>{getCategoryDisplay(transaction)}</TableCell>
+                    <TableCell>{transaction.notes || '-'}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <TooltipProvider>
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <div className="w-full">
+                                          <DropdownMenuItem
+                                              onClick={() => handleEdit(transaction)}
+                                              disabled={!!transaction.source}
+                                              className={transaction.source ? 'cursor-not-allowed' : ''}
+                                          >
+                                              <Pencil className="mr-2 h-4 w-4" />
+                                              <span>Edit</span>
+                                          </DropdownMenuItem>
+                                      </div>
+                                  </TooltipTrigger>
+                                  {transaction.source && (
+                                  <TooltipContent>
+                                      <p>This transaction is linked to another source and cannot be edited here.</p>
+                                  </TooltipContent>
+                                  )}
+                              </Tooltip>
+                          </TooltipProvider>
 
-                        <DropdownMenuSeparator />
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <div>
-                                        <DropdownMenuItem 
-                                            onSelect={(e) => {
-                                                e.preventDefault();
-                                                if (!transaction.source) setTransactionToDelete(transaction);
-                                            }}
-                                            disabled={!!transaction.source}
-                                            className={transaction.source ? 'text-red-500/50 cursor-not-allowed' : 'text-red-500 focus:text-red-500'}
-                                        >
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            <span>Delete</span>
-                                        </DropdownMenuItem>
-                                    </div>
-                                </TooltipTrigger>
-                                 {transaction.source && (
-                                    <TooltipContent>
-                                        <p>This transaction is linked to another source and cannot be deleted here.</p>
-                                    </TooltipContent>
-                                )}
-                            </Tooltip>
-                        </TooltipProvider>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                          <DropdownMenuSeparator />
+                          <TooltipProvider>
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <div>
+                                          <DropdownMenuItem 
+                                              onSelect={(e) => {
+                                                  e.preventDefault();
+                                                  if (!transaction.source) setTransactionToDelete(transaction);
+                                              }}
+                                              disabled={!!transaction.source}
+                                              className={transaction.source ? 'text-red-500/50 cursor-not-allowed' : 'text-red-500 focus:text-red-500'}
+                                          >
+                                              <Trash2 className="mr-2 h-4 w-4" />
+                                              <span>Delete</span>
+                                          </DropdownMenuItem>
+                                      </div>
+                                  </TooltipTrigger>
+                                  {transaction.source && (
+                                      <TooltipContent>
+                                          <p>This transaction is linked to another source and cannot be deleted here.</p>
+                                      </TooltipContent>
+                                  )}
+                              </Tooltip>
+                          </TooltipProvider>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </>

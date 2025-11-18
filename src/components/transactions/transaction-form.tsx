@@ -32,20 +32,19 @@ import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "../ui/calendar";
 import { format } from "date-fns";
-import { expenseCategoriesConfig } from "@/lib/config";
+import { expenseCategoriesConfig, incomeCategoriesConfig } from "@/lib/config";
 
 const formSchema = z.object({
   id: z.string().optional(),
   type: z.enum(["income", "expense"]),
-  amount: z.coerce.number().positive({ message: "Amount must be positive." }).min(1).max(1000000),
+  amount: z.coerce.number().positive({ message: "Amount must be positive." }).min(1, "Amount must be at least 1.").max(10000000, "Amount cannot exceed 1,00,00,000."),
   category: z.string().min(1, { message: "Category is required." }),
   date: z.date({ required_error: "Date is required" }).max(new Date(), { message: "Date cannot be in the future." }),
   notes: z.string().max(500, { message: "Notes cannot exceed 500 characters." }).optional(),
   status: z.enum(["Paid", "Worked but not paid"]).optional(),
 });
 
-
-const incomeCategories = ["Salary", "Freelance", "Investment", "Gift", "Consulting", "Other"];
+const incomeCategories = Object.keys(incomeCategoriesConfig);
 const expenseCategories = Object.keys(expenseCategoriesConfig);
 
 interface TransactionFormProps {
@@ -249,7 +248,7 @@ export default function TransactionForm({type, transaction, date, onSuccess}: Tr
                 </FormItem>
               )}
             />
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting || !form.formState.isValid}>
             {form.formState.isSubmitting ? (isEditMode ? 'Updating...' : 'Adding...') : (isEditMode ? `Update ${type}` : `Add ${type}`)}
           </Button>
         </form>

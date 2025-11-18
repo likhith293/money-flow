@@ -227,7 +227,7 @@ export default function RecurringPaymentForm({ payment, onSuccess }: RecurringPa
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting || !form.formState.isValid}>
           {form.formState.isSubmitting ? 'Saving...' : (isEditMode ? 'Save Changes' : 'Add Payment')}
         </Button>
       </form>
