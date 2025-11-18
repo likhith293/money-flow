@@ -13,6 +13,7 @@ export type Filters = {
     minAmount: number | '';
     maxAmount: number | '';
     sortBy: 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'category-asc';
+    status?: 'all' | 'Paid' | 'Worked but not paid';
 }
 
 interface ExpensesFilterProps {
@@ -35,7 +36,7 @@ export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFil
 
     return (
         <div className="rounded-lg bg-card p-4 border shadow-sm">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
                 <div className="flex items-center gap-2 xl:col-span-1">
                     <Filter className="h-5 w-5 text-muted-foreground" />
                     <h3 className="font-semibold">Filters</h3>
@@ -63,9 +64,24 @@ export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFil
                         {categories.map(cat => <SelectItem key={cat} value={cat === "All Categories" ? "all" : cat}>{cat}</SelectItem>)}
                     </SelectContent>
                 </Select>
+                
+                 {/* Status Filter for Income */}
+                {type === 'income' && (
+                    <Select value={filters.status || 'all'} onValueChange={(value) => handleFilterChange('status', value)}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Statuses</SelectItem>
+                            <SelectItem value="Paid">Paid</SelectItem>
+                            <SelectItem value="Worked but not paid">Not Paid</SelectItem>
+                        </SelectContent>
+                    </Select>
+                )}
+
 
                 {/* Amount Range */}
-                <div className="flex flex-col sm:flex-row items-center gap-2">
+                <div className="flex flex-col sm:flex-row items-center gap-2 xl:col-span-2">
                     <Input 
                         type="number" 
                         placeholder="Min ₹" 

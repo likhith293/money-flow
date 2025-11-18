@@ -19,6 +19,7 @@ const defaultFilters: Filters = {
     minAmount: '',
     maxAmount: '',
     sortBy: 'date-desc',
+    status: 'all',
 };
 
 export default function IncomePage() {
@@ -75,6 +76,11 @@ export default function IncomePage() {
         filtered = filtered.filter(t => t.category === filters.category);
     }
     
+    // Status
+    if (filters.status !== 'all') {
+        filtered = filtered.filter(t => t.status === filters.status);
+    }
+
     // Amount
     if (filters.minAmount !== '') {
         filtered = filtered.filter(t => t.amount >= Number(filters.minAmount));
@@ -110,7 +116,7 @@ export default function IncomePage() {
                 />
                 <Card>
                     <CardContent className="pt-6">
-                        <IncomeCalendar allTransactions={allIncome} />
+                        <IncomeCalendar allTransactions={filteredIncome} />
                     </CardContent>
                 </Card>
             </div>

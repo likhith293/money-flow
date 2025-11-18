@@ -28,7 +28,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
 interface IncomeCalendarProps {
@@ -43,14 +42,39 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
     const { toast } = useToast();
     const [transactionToDelete, setTransactionToDelete] = React.useState<Transaction | null>(null);
 
-    const incomeDates = React.useMemo(() => {
-        const dates = new Set<string>();
+    const { paidDays, notPaidDays, mixedDays } = React.useMemo(() => {
+        const dailyStatus: Record<string, { paid: boolean, notPaid: boolean }> = {};
+
         allTransactions.forEach(t => {
             if (t.type === 'income') {
-                dates.add(startOfDay(new Date(t.date)).toISOString());
+                const day = startOfDay(new Date(t.date)).toISOString();
+                if (!dailyStatus[day]) {
+                    dailyStatus[day] = { paid: false, notPaid: false };
+                }
+                if (t.status === 'Paid') {
+                    dailyStatus[day].paid = true;
+                } else if (t.status === 'Worked but not paid') {
+                    dailyStatus[day].notPaid = true;
+                }
             }
         });
-        return Array.from(dates).map(d => new Date(d));
+
+        const paid: Date[] = [];
+        const notPaid: Date[] = [];
+        const mixed: Date[] = [];
+
+        Object.entries(dailyStatus).forEach(([dateStr, status]) => {
+            const date = new Date(dateStr);
+            if (status.paid && status.notPaid) {
+                mixed.push(date);
+            } else if (status.paid) {
+                paid.push(date);
+            } else if (status.notPaid) {
+                notPaid.push(date);
+            }
+        });
+
+        return { paidDays: paid, notPaidDays: notPaid, mixedDays: mixed };
     }, [allTransactions]);
 
     const handleDateSelect = (date: Date | undefined) => {
@@ -151,10 +175,14 @@ export default function IncomeCalendar({ allTransactions }: IncomeCalendarProps)
                         day_today: "bg-accent text-accent-foreground",
                     }}
                     modifiers={{
-                        income: incomeDates,
+                        paid: paidDays,
+                        notPaid: notPaidDays,
+                        mixed: mixedDays,
                     }}
                     modifiersClassNames={{
-                        income: "bg-primary/20",
+                        paid: "bg-green-500/20 text-green-700",
+                        notPaid: "bg-red-500/20 text-red-700",
+                        mixed: "day-mixed-gradient text-white",
                     }}
                 />
                  <DialogContent className="max-h-[90vh] overflow-y-auto">
