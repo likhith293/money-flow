@@ -8,12 +8,13 @@ import { addMonths, addYears, format } from "date-fns";
 
 const transactionSchema = z.object({
   id: z.string().optional(),
-  type: z.enum(["income", "expense"]),
+  type: z.enum(["income", "expense", "staff"]),
   amount: z.coerce.number().positive(),
   category: z.string().min(1),
   date: z.string().min(1, "Date is required."),
   notes: z.string().optional(),
   status: z.enum(["Paid", "Worked but not paid"]).optional(),
+  name: z.string().optional(), // For staff
 });
 
 export async function addTransactionAction(data: z.infer<typeof transactionSchema>) {
@@ -23,6 +24,9 @@ export async function addTransactionAction(data: z.infer<typeof transactionSchem
   
   revalidatePath("/");
   revalidatePath(`/${validatedData.type}s`);
+  if (validatedData.type === 'staff') {
+    revalidatePath('/expenses');
+  }
 }
 
 export async function updateTransactionAction(data: z.infer<typeof transactionSchema>) {
@@ -33,12 +37,18 @@ export async function updateTransactionAction(data: z.infer<typeof transactionSc
     await updateTransaction(validatedData.id, validatedData);
     revalidatePath("/");
     revalidatePath(`/${validatedData.type}s`);
+     if (validatedData.type === 'staff') {
+        revalidatePath('/expenses');
+    }
 }
 
-export async function deleteTransactionAction(id: string, type: 'income' | 'expense') {
+export async function deleteTransactionAction(id: string, type: 'income' | 'expense' | 'staff') {
     await deleteTransaction(id);
     revalidatePath("/");
     revalidatePath(`/${type}s`);
+    if (type === 'staff') {
+        revalidatePath('/expenses');
+    }
 }
 
 

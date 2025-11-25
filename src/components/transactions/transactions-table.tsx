@@ -73,6 +73,14 @@ export default function TransactionsTable({ title, description, transactions }: 
   };
 
   const getCategoryDisplay = (transaction: Transaction) => {
+    if (transaction.type === 'staff') {
+        const config = expenseCategoriesConfig['Staff Payment'];
+        return (
+            <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold" style={{ backgroundColor: `${config.color}1A`, color: config.color }}>
+                {config.icon} {transaction.name}
+            </span>
+        );
+    }
     const config = transaction.type === 'expense' ? expenseCategoriesConfig : incomeCategoriesConfig;
     const categoryConfig = config[transaction.category];
 
@@ -86,6 +94,8 @@ export default function TransactionsTable({ title, description, transactions }: 
         </span>
     );
   }
+
+  const isStaffPage = title === "Staff Payments";
 
   return (
     <>
@@ -120,7 +130,7 @@ export default function TransactionsTable({ title, description, transactions }: 
                     <div className="rounded-lg bg-muted/50 p-4 text-sm">
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Category:</span>
-                            <span>{transactionToDelete.category}</span>
+                            <span>{transactionToDelete.name || transactionToDelete.category}</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Amount:</span>
@@ -155,7 +165,7 @@ export default function TransactionsTable({ title, description, transactions }: 
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead>Category</TableHead>
+                  <TableHead>{isStaffPage ? "Staff Name" : "Category"}</TableHead>
                   <TableHead>Notes</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
                   <TableHead><span className="sr-only">Actions</span></TableHead>

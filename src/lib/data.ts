@@ -51,7 +51,7 @@ let recurringPayments: RecurringPayment[] = [
 
 
 // --- TRANSACTIONS API ---
-export async function getTransactions(options?: { type?: 'income' | 'expense', limit?: number }): Promise<Transaction[]> {
+export async function getTransactions(options?: { type?: 'income' | 'expense' | 'staff', limit?: number }): Promise<Transaction[]> {
   console.log('DEBUG: Getting transactions with options:', options);
   let filteredTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
@@ -74,6 +74,9 @@ export async function addTransaction(transaction: Omit<Transaction, 'id'>): Prom
   };
    if (newTransaction.type === 'income' && !newTransaction.status) {
     newTransaction.status = 'Paid'; // Default to Paid if not provided
+  }
+  if (newTransaction.type === 'staff') {
+    newTransaction.category = 'Staff Payment';
   }
   transactions.unshift(newTransaction);
   console.log('DEBUG: Added transaction. Current transactions:', transactions);
@@ -108,7 +111,7 @@ export async function getSummary() {
         .reduce((acc, t) => acc + t.amount, 0);
 
     const totalExpenses = transactions
-        .filter(t => t.type === 'expense')
+        .filter(t => t.type === 'expense' || t.type === 'staff')
         .reduce((acc, t) => acc + t.amount, 0);
 
     const totalLent = loans.reduce((acc, l) => {
@@ -146,7 +149,7 @@ export async function getMonthlySummary(): Promise<{ date: string; income: numbe
             if (daySummary) {
                 if (t.type === 'income' && t.status === 'Paid') {
                     daySummary.income += t.amount;
-                } else if (t.type === 'expense') {
+                } else if (t.type === 'expense' || t.type === 'staff') {
                     daySummary.expense += t.amount;
                 }
             }
@@ -158,10 +161,14 @@ export async function getMonthlySummary(): Promise<{ date: string; income: numbe
 
 async function getAggregatedCategories(type: 'income' | 'expense'): Promise<{ name: string; value: number }[]> {
     const categoryMap: { [key: string]: number } = {};
+    const relevantTransactions = transactions.filter(t => {
+      if (type === 'expense') {
+        return t.type === 'expense' || t.type === 'staff';
+      }
+      return t.type === type;
+    });
 
-    transactions
-        .filter(t => t.type === type)
-        .forEach(t => {
+    relevantTransactions.forEach(t => {
             if (categoryMap[t.category]) {
                 categoryMap[t.category] += t.amount;
             } else {

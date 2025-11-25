@@ -1,12 +1,14 @@
+
 export type Transaction = {
   id: string;
-  type: 'income' | 'expense';
+  type: 'income' | 'expense' | 'staff';
   amount: number;
   category: string;
   date: string;
   notes?: string;
   status?: 'Paid' | 'Worked but not paid'; // Specific to income
   source?: 'Loan Lent' | 'Loan Repayment' | 'Loan Borrowed' | 'Loan Repaid' | 'Savings' | 'Recurring Payment';
+  name?: string; // For staff payments
 };
 
 export type Loan = {
