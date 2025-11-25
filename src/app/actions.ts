@@ -26,6 +26,7 @@ export async function addTransactionAction(data: z.infer<typeof transactionSchem
   revalidatePath(`/${validatedData.type}s`);
   if (validatedData.type === 'staff') {
     revalidatePath('/expenses');
+    revalidatePath('/staff');
   }
 }
 
@@ -39,6 +40,7 @@ export async function updateTransactionAction(data: z.infer<typeof transactionSc
     revalidatePath(`/${validatedData.type}s`);
      if (validatedData.type === 'staff') {
         revalidatePath('/expenses');
+        revalidatePath('/staff');
     }
 }
 
@@ -48,6 +50,7 @@ export async function deleteTransactionAction(id: string, type: 'income' | 'expe
     revalidatePath(`/${type}s`);
     if (type === 'staff') {
         revalidatePath('/expenses');
+        revalidatePath('/staff');
     }
 }
 

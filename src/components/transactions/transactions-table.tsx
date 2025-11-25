@@ -73,24 +73,21 @@ export default function TransactionsTable({ title, description, transactions }: 
   };
 
   const getCategoryDisplay = (transaction: Transaction) => {
-    if (transaction.type === 'staff') {
-        const config = expenseCategoriesConfig['Staff Payment'];
-        return (
-            <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold" style={{ backgroundColor: `${config.color}1A`, color: config.color }}>
-                {config.icon} {transaction.name}
-            </span>
-        );
-    }
-    const config = transaction.type === 'expense' ? expenseCategoriesConfig : incomeCategoriesConfig;
-    const categoryConfig = config[transaction.category];
+    const isStaffPayment = transaction.type === 'staff';
+    const config = isStaffPayment ? expenseCategoriesConfig : (transaction.type === 'expense' ? expenseCategoriesConfig : incomeCategoriesConfig);
+    const categoryKey = isStaffPayment ? 'Staff Payment' : transaction.category;
+    const categoryConfig = config[categoryKey];
 
     if (!categoryConfig) {
-      return <Badge variant="secondary">{transaction.category}</Badge>;
+      return <Badge variant="secondary">{transaction.name || transaction.category}</Badge>;
     }
+
     const color = categoryConfig.color;
+    const displayName = isStaffPayment ? transaction.name : transaction.category;
+
     return (
         <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold" style={{ backgroundColor: `${color}1A`, color: color }}>
-            {categoryConfig.icon} {transaction.category}
+            {categoryConfig.icon} {displayName}
         </span>
     );
   }
@@ -129,7 +126,7 @@ export default function TransactionsTable({ title, description, transactions }: 
                 {transactionToDelete && (
                     <div className="rounded-lg bg-muted/50 p-4 text-sm">
                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Category:</span>
+                            <span className="text-muted-foreground">{isStaffPage ? "Staff Name:" : "Category:"}</span>
                             <span>{transactionToDelete.name || transactionToDelete.category}</span>
                         </div>
                         <div className="flex justify-between">

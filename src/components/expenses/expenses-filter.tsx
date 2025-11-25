@@ -109,7 +109,7 @@ export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFil
                         <SelectItem value="date-asc">Date (Oldest)</SelectItem>
                         <SelectItem value="amount-desc">Amount (High to Low)</SelectItem>
                         <SelectItem value="amount-asc">Amount (Low to High)</SelectItem>
-                        <SelectItem value="category-asc">Category (A-Z)</SelectItem>
+                        <SelectItem value="category-asc">{type === 'expense' ? 'Category (A-Z)' : 'Source (A-Z)'}</SelectItem>
                     </SelectContent>
                 </Select>
                 

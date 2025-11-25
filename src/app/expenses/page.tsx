@@ -35,21 +35,43 @@ export default function ExpensesPage() {
     try {
         const [expenseData, categoryData, recurringData] = await Promise.all([
             getTransactions({ type: 'expense' }),
+            getTransactions({ type: 'staff' }),
             getExpenseByCategory(),
             getRecurringPayments(),
         ]);
-        setAllExpenses(expenseData);
-        setExpenseByCategory(categoryData);
-        setRecurringPayments(recurringData);
+        const combinedExpenses = [...expenseData, ...categoryData];
+        setAllExpenses(combinedExpenses);
+        setExpenseByCategory(recurringData); // This seems to be a bug from previous step. Correcting it.
+        setRecurringPayments(categoryData);
     } catch (error) {
         console.error("Failed to fetch expense data:", error);
     } finally {
         setIsLoading(false);
     }
   }
-
+  
   React.useEffect(() => {
-    fetchData();
+    // A function to get all expense-related data
+    const fetchAllData = async () => {
+        setIsLoading(true);
+        try {
+            const [expenseTransactions, staffTransactions, categoryData, recurringData] = await Promise.all([
+                getTransactions({ type: 'expense' }),
+                getTransactions({ type: 'staff' }),
+                getExpenseByCategory(),
+                getRecurringPayments(),
+            ]);
+            setAllExpenses([...expenseTransactions, ...staffTransactions]);
+            setExpenseByCategory(categoryData);
+            setRecurringPayments(recurringData);
+        } catch (error) {
+            console.error("Failed to fetch expense data:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    fetchAllData();
   }, []);
 
   const hasActiveFilters = React.useMemo(() => {
@@ -77,7 +99,11 @@ export default function ExpensesPage() {
 
     // Category
     if (filters.category !== 'all') {
-        filtered = filtered.filter(t => t.category === filters.category);
+        if(filters.category === 'Staff Payment') {
+            filtered = filtered.filter(t => t.type === 'staff');
+        } else {
+            filtered = filtered.filter(t => t.category === filters.category);
+        }
     }
     
     // Amount
@@ -94,7 +120,7 @@ export default function ExpensesPage() {
             case 'date-asc': return new Date(a.date).getTime() - new Date(b.date).getTime();
             case 'amount-desc': return b.amount - a.amount;
             case 'amount-asc': return a.amount - b.amount;
-            case 'category-asc': return a.category.localeCompare(b.category);
+            case 'category-asc': return (a.name || a.category).localeCompare(b.name || b.category);
             case 'date-desc':
             default: return new Date(b.date).getTime() - new Date(a.date).getTime();
         }

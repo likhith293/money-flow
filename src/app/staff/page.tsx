@@ -2,30 +2,18 @@
 "use client";
 
 import * as React from "react";
-import { getTransactions, getExpenseByCategory } from "@/lib/data";
+import { getTransactions } from "@/lib/data";
 import TransactionsTable from "@/components/transactions/transactions-table";
 import { Card, CardContent } from "@/components/ui/card";
 import { SectionHeader } from "@/components/shared/section-header";
-import { List, PlusCircle, Users } from "lucide-react";
+import { List, PlusCircle } from "lucide-react";
 import type { Transaction } from "@/lib/types";
-import { ExpensesFilter, Filters } from "@/components/expenses/expenses-filter";
-import { sub, startOfMonth, subMonths } from "date-fns";
 import StaffPaymentForm from "@/components/staff/staff-payment-form";
-
-const defaultFilters: Filters = {
-    dateRange: 'all',
-    category: 'all',
-    minAmount: '',
-    maxAmount: '',
-    sortBy: 'date-desc',
-};
-
 
 export default function StaffPage() {
   const [allStaffPayments, setAllStaffPayments] = React.useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [filters, setFilters] = React.useState<Filters>(defaultFilters);
-
+  
   const fetchData = async () => {
     setIsLoading(true);
     try {
@@ -41,52 +29,6 @@ export default function StaffPage() {
   React.useEffect(() => {
     fetchData();
   }, []);
-
-  const hasActiveFilters = React.useMemo(() => {
-    return JSON.stringify(filters) !== JSON.stringify(defaultFilters);
-  }, [filters]);
-
-  const resetFilters = () => setFilters(defaultFilters);
-
-  const filteredStaffPayments = React.useMemo(() => {
-    let filtered = [...allStaffPayments];
-
-    // Date Range
-    if (filters.dateRange !== 'all') {
-        const now = new Date();
-        let startDate: Date;
-        if (filters.dateRange === 'this-month') {
-            startDate = startOfMonth(now);
-        } else if (filters.dateRange === 'last-30-days') {
-            startDate = sub(now, { days: 30 });
-        } else { // last-3-months
-            startDate = subMonths(now, 3);
-        }
-        filtered = filtered.filter(t => new Date(t.date) >= startDate);
-    }
-    
-    // Amount
-    if (filters.minAmount !== '') {
-        filtered = filtered.filter(t => t.amount >= Number(filters.minAmount));
-    }
-    if (filters.maxAmount !== '') {
-        filtered = filtered.filter(t => t.amount <= Number(filters.maxAmount));
-    }
-    
-    // Sort
-    filtered.sort((a, b) => {
-        switch (filters.sortBy) {
-            case 'date-asc': return new Date(a.date).getTime() - new Date(a.date).getTime();
-            case 'amount-desc': return b.amount - a.amount;
-            case 'amount-asc': return a.amount - b.amount;
-            case 'category-asc': return (a.name || '').localeCompare(b.name || ''); // Sort by name for staff
-            case 'date-desc':
-            default: return new Date(b.date).getTime() - new Date(a.date).getTime();
-        }
-    });
-
-    return filtered;
-  }, [allStaffPayments, filters]);
 
   const existingNames = Array.from(new Set(allStaffPayments.map(p => p.name).filter(Boolean))) as string[];
 
@@ -118,8 +60,8 @@ export default function StaffPage() {
                         />
                          <TransactionsTable 
                             title="Staff Payments"
-                            description={`Showing ${filteredStaffPayments.length} of ${allStaffPayments.length} total payments.`}
-                            transactions={filteredStaffPayments} 
+                            description={`Showing ${allStaffPayments.length} of ${allStaffPayments.length} total payments.`}
+                            transactions={allStaffPayments} 
                         />
                     </div>
                 </div>
