@@ -6,9 +6,12 @@ export type Transaction = {
   category: string;
   date: string;
   notes?: string;
-  status?: 'Paid' | 'Worked but not paid'; // Specific to income
+  status?: 'Paid' | 'Worked but not paid'; // Specific to income/staff
   source?: 'Loan Lent' | 'Loan Repayment' | 'Loan Borrowed' | 'Loan Repaid' | 'Savings' | 'Recurring Payment';
   name?: string; // For staff payments
+  hoursWorked?: number;
+  bonus?: number;
+  deductions?: number;
 };
 
 export type Loan = {

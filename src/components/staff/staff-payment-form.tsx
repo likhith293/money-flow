@@ -24,19 +24,25 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Calendar } from "../ui/calendar";
 import { format } from "date-fns";
 import { Textarea } from "../ui/textarea";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  amount: z.coerce.number().positive({ message: "Amount must be positive." }).min(1).max(10000000),
   date: z.date({ required_error: "Payment date is required." }).max(new Date(), { message: "Date cannot be in the future." }),
+  hoursWorked: z.coerce.number().min(0, "Hours must be non-negative.").optional(),
+  bonus: z.coerce.number().min(0, "Bonus must be non-negative.").optional(),
+  deductions: z.coerce.number().min(0, "Deductions must be non-negative.").optional(),
+  amount: z.coerce.number().positive({ message: "Final amount must be positive." }).min(1).max(10000000),
+  status: z.enum(["Paid", "Worked but not paid"]),
   notes: z.string().max(500, { message: "Notes cannot exceed 500 characters." }).optional(),
 });
 
 interface StaffPaymentFormProps {
     existingNames: string[];
+    onSuccess?: () => void;
 }
 
-export default function StaffPaymentForm({ existingNames }: StaffPaymentFormProps) {
+export default function StaffPaymentForm({ existingNames, onSuccess }: StaffPaymentFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = React.useState(false);
   const [inputValue, setInputValue] = React.useState("");
@@ -45,8 +51,8 @@ export default function StaffPaymentForm({ existingNames }: StaffPaymentFormProp
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
-      amount: "" as any,
       date: new Date(),
+      status: "Worked but not paid",
       notes: "",
     },
   });
@@ -62,15 +68,25 @@ export default function StaffPaymentForm({ existingNames }: StaffPaymentFormProp
       await addTransactionAction(submissionData);
       toast({
         title: "Success",
-        description: `Successfully added staff payment.`,
+        description: `Successfully added staff work record for ${values.name}.`,
       });
-      form.reset({ name: "", amount: "" as any, date: new Date(), notes: "" });
+      form.reset({
+        name: "",
+        date: new Date(),
+        status: "Worked but not paid",
+        notes: "",
+        hoursWorked: undefined,
+        bonus: undefined,
+        deductions: undefined,
+        amount: undefined,
+      });
       setInputValue("");
+      if (onSuccess) onSuccess();
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to add staff payment.",
+        description: "Failed to add staff work record.",
       });
     }
   }
@@ -122,8 +138,8 @@ export default function StaffPaymentForm({ existingNames }: StaffPaymentFormProp
                                     <CommandItem
                                       value={name}
                                       key={name}
-                                      onSelect={(currentValue) => {
-                                        form.setValue("name", currentValue === field.value ? "" : name, { shouldValidate: true })
+                                      onSelect={() => {
+                                        form.setValue("name", name, { shouldValidate: true })
                                         setOpen(false)
                                       }}
                                     >
@@ -147,23 +163,10 @@ export default function StaffPaymentForm({ existingNames }: StaffPaymentFormProp
         />
         <FormField
           control={form.control}
-          name="amount"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Amount Paid</FormLabel>
-              <FormControl>
-                <Input type="number" placeholder="e.g. 5000.00" {...field} value={field.value ?? ""} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
           name="date"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-                <FormLabel>Payment Date</FormLabel>
+                <FormLabel>Work Date</FormLabel>
                 <Popover>
                     <PopoverTrigger asChild>
                     <FormControl>
@@ -199,6 +202,86 @@ export default function StaffPaymentForm({ existingNames }: StaffPaymentFormProp
             </FormItem>
           )}
         />
+         <div className="grid grid-cols-3 gap-4">
+            <FormField
+            control={form.control}
+            name="hoursWorked"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Hours</FormLabel>
+                <FormControl>
+                    <Input type="number" placeholder="e.g. 8" {...field} value={field.value ?? ""} />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
+            <FormField
+            control={form.control}
+            name="bonus"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Bonus</FormLabel>
+                <FormControl>
+                    <Input type="number" placeholder="e.g. 100" {...field} value={field.value ?? ""} />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
+            <FormField
+            control={form.control}
+            name="deductions"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Deduction</FormLabel>
+                <FormControl>
+                    <Input type="number" placeholder="e.g. 50" {...field} value={field.value ?? ""} />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
+        </div>
+        <FormField
+          control={form.control}
+          name="amount"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Final Amount</FormLabel>
+              <FormControl>
+                <Input type="number" placeholder="e.g. 5000.00" {...field} value={field.value ?? ""} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+                <FormItem className="space-y-3">
+                <FormLabel>Payment Status</FormLabel>
+                <FormControl>
+                    <RadioGroup
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    className="flex space-x-4"
+                    >
+                    <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl><RadioGroupItem value="Worked but not paid" /></FormControl>
+                        <FormLabel className="font-normal">Not Paid</FormLabel>
+                    </FormItem>
+                    <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl><RadioGroupItem value="Paid" /></FormControl>
+                        <FormLabel className="font-normal">Paid</FormLabel>
+                    </FormItem>
+                    </RadioGroup>
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
         <FormField
             control={form.control}
             name="notes"
@@ -206,14 +289,14 @@ export default function StaffPaymentForm({ existingNames }: StaffPaymentFormProp
             <FormItem>
                 <FormLabel>Notes (Optional)</FormLabel>
                 <FormControl>
-                <Textarea placeholder="e.g. Payment for June project" {...field} value={field.value ?? ''} />
+                <Textarea placeholder="e.g. Event details, reason for bonus" {...field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
             </FormItem>
             )}
         />
         <Button type="submit" className="w-full" disabled={form.formState.isSubmitting || !form.formState.isValid}>
-          {form.formState.isSubmitting ? "Adding..." : "Add Staff Payment"}
+          {form.formState.isSubmitting ? "Adding..." : "Add Work Record"}
         </Button>
       </form>
     </Form>

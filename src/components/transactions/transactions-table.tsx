@@ -35,6 +35,7 @@ import { Button } from "../ui/button";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import TransactionForm from "./transaction-form";
+import StaffPaymentForm from "../staff/staff-payment-form";
 import { useToast } from "@/hooks/use-toast";
 import { deleteTransactionAction } from "@/app/actions";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
@@ -78,13 +79,14 @@ export default function TransactionsTable({ title, description, transactions }: 
     const categoryKey = isStaffPayment ? 'Staff Payment' : transaction.category;
     const categoryConfig = config[categoryKey];
 
+    const displayName = isStaffPayment ? transaction.name : transaction.category;
+
     if (!categoryConfig) {
-      return <Badge variant="secondary">{transaction.name || transaction.category}</Badge>;
+      return <Badge variant="secondary">{displayName}</Badge>;
     }
 
     const color = categoryConfig.color;
-    const displayName = isStaffPayment ? transaction.name : transaction.category;
-
+    
     return (
         <span className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-semibold" style={{ backgroundColor: `${color}1A`, color: color }}>
             {categoryConfig.icon} {displayName}
@@ -93,6 +95,7 @@ export default function TransactionsTable({ title, description, transactions }: 
   }
 
   const isStaffPage = title === "Staff Payments";
+  const existingNames = Array.from(new Set(transactions.map(p => p.name).filter(Boolean))) as string[];
 
   return (
     <>
@@ -104,23 +107,32 @@ export default function TransactionsTable({ title, description, transactions }: 
       }}>
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Edit Transaction</DialogTitle>
-                <DialogDescription>Update the details of your transaction.</DialogDescription>
+                <DialogTitle>Edit {isStaffPage ? "Work Record" : "Transaction"}</DialogTitle>
+                <DialogDescription>Update the details of this entry.</DialogDescription>
             </DialogHeader>
-            <TransactionForm 
-                type={selectedTransaction?.type || 'expense'} 
-                transaction={selectedTransaction}
-                onSuccess={() => setFormOpen(false)}
-            />
+            {isStaffPage ? (
+                <p>Editing staff records is coming soon!</p>
+                // <StaffPaymentForm 
+                //     existingNames={existingNames}
+                //     transaction={selectedTransaction} 
+                //     onSuccess={() => setFormOpen(false)}
+                // />
+            ) : (
+                <TransactionForm 
+                    type={selectedTransaction?.type || 'expense'} 
+                    transaction={selectedTransaction}
+                    onSuccess={() => setFormOpen(false)}
+                />
+            )}
         </DialogContent>
       </Dialog>
       
       <AlertDialog open={!!transactionToDelete} onOpenChange={(open) => !open && setTransactionToDelete(null)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                <AlertDialogTitle>⚠️ Delete Transaction?</AlertDialogTitle>
+                <AlertDialogTitle>⚠️ Delete Record?</AlertDialogTitle>
                 <AlertDialogDescription>
-                    This will permanently remove this transaction. This action cannot be undone.
+                    This will permanently remove this record. This action cannot be undone.
                 </AlertDialogDescription>
                 </AlertDialogHeader>
                 {transactionToDelete && (
@@ -163,6 +175,7 @@ export default function TransactionsTable({ title, description, transactions }: 
                 <TableRow>
                   <TableHead>Date</TableHead>
                   <TableHead>{isStaffPage ? "Staff Name" : "Category"}</TableHead>
+                   {isStaffPage && <TableHead>Status</TableHead>}
                   <TableHead>Notes</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
                   <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -171,8 +184,8 @@ export default function TransactionsTable({ title, description, transactions }: 
               <TableBody>
                 {transactions.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24">
-                      No transactions match the current filters.
+                    <TableCell colSpan={isStaffPage ? 6 : 5} className="text-center h-24">
+                      No records match the current filters.
                     </TableCell>
                   </TableRow>
                 )}
@@ -180,6 +193,13 @@ export default function TransactionsTable({ title, description, transactions }: 
                   <TableRow key={transaction.id}>
                     <TableCell>{new Date(transaction.date).toLocaleDateString()}</TableCell>
                     <TableCell>{getCategoryDisplay(transaction)}</TableCell>
+                     {isStaffPage && (
+                        <TableCell>
+                            <Badge variant={transaction.status === 'Paid' ? 'default' : 'secondary'} className={transaction.status === 'Paid' ? 'bg-green-500/20 text-green-500' : 'bg-yellow-500/20 text-yellow-500'}>
+                                {transaction.status}
+                            </Badge>
+                        </TableCell>
+                     )}
                     <TableCell>{transaction.notes || '-'}</TableCell>
                     <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
                     <TableCell className="text-right">
@@ -197,17 +217,17 @@ export default function TransactionsTable({ title, description, transactions }: 
                                       <div className="w-full">
                                           <DropdownMenuItem
                                               onClick={() => handleEdit(transaction)}
-                                              disabled={!!transaction.source}
-                                              className={transaction.source ? 'cursor-not-allowed' : ''}
+                                              disabled={!!transaction.source || isStaffPage}
+                                              className={(transaction.source || isStaffPage) ? 'cursor-not-allowed' : ''}
                                           >
                                               <Pencil className="mr-2 h-4 w-4" />
                                               <span>Edit</span>
                                           </DropdownMenuItem>
                                       </div>
                                   </TooltipTrigger>
-                                  {transaction.source && (
+                                  {(transaction.source || isStaffPage) && (
                                   <TooltipContent>
-                                      <p>This transaction is linked to another source and cannot be edited here.</p>
+                                      <p>{isStaffPage ? "Editing coming soon!" : "Linked transactions cannot be edited here."}</p>
                                   </TooltipContent>
                                   )}
                               </Tooltip>

@@ -21,18 +21,41 @@ interface ExpensesFilterProps {
     setFilters: React.Dispatch<React.SetStateAction<Filters>>;
     hasActiveFilters: boolean;
     resetFilters: () => void;
-    type?: 'expense' | 'income';
+    type?: 'expense' | 'income' | 'staff';
+    staffNames?: string[];
 }
 
 const expenseCategories = ["All Categories", ...Object.keys(expenseCategoriesConfig)];
 const incomeCategories = ["All Categories", ...Object.keys(incomeCategoriesConfig)];
 
-export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFilters, type = 'expense' }: ExpensesFilterProps) {
+export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFilters, type = 'expense', staffNames = [] }: ExpensesFilterProps) {
     const handleFilterChange = (key: keyof Filters, value: string | number) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
 
-    const categories = type === 'expense' ? expenseCategories : incomeCategories;
+    let categories: string[];
+    let categoryLabel: string;
+    let sortCategoryLabel: string;
+    
+    switch(type) {
+        case 'income':
+            categories = incomeCategories;
+            categoryLabel = "Source";
+            sortCategoryLabel = "Source (A-Z)";
+            break;
+        case 'staff':
+            categories = ["All Staff", ...staffNames];
+            categoryLabel = "Staff Member";
+            sortCategoryLabel = "Name (A-Z)";
+            break;
+        case 'expense':
+        default:
+            categories = expenseCategories;
+            categoryLabel = "Category";
+            sortCategoryLabel = "Category (A-Z)";
+            break;
+    }
+
 
     return (
         <div className="rounded-lg bg-card p-4 border shadow-sm">
@@ -55,18 +78,18 @@ export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFil
                     </SelectContent>
                 </Select>
 
-                {/* Category */}
+                {/* Category/Source/Staff Name */}
                 <Select value={filters.category} onValueChange={(value) => handleFilterChange('category', value)}>
                     <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder={`Select ${categoryLabel}`} />
                     </SelectTrigger>
                     <SelectContent>
-                        {categories.map(cat => <SelectItem key={cat} value={cat === "All Categories" ? "all" : cat}>{cat}</SelectItem>)}
+                        {categories.map(cat => <SelectItem key={cat} value={cat.startsWith("All") ? "all" : cat}>{cat}</SelectItem>)}
                     </SelectContent>
                 </Select>
                 
-                 {/* Status Filter for Income */}
-                {type === 'income' && (
+                 {/* Status Filter for Income/Staff */}
+                {(type === 'income' || type === 'staff') && (
                     <Select value={filters.status || 'all'} onValueChange={(value) => handleFilterChange('status', value)}>
                         <SelectTrigger>
                             <SelectValue placeholder="Select status" />
@@ -109,7 +132,7 @@ export function ExpensesFilter({ filters, setFilters, hasActiveFilters, resetFil
                         <SelectItem value="date-asc">Date (Oldest)</SelectItem>
                         <SelectItem value="amount-desc">Amount (High to Low)</SelectItem>
                         <SelectItem value="amount-asc">Amount (Low to High)</SelectItem>
-                        <SelectItem value="category-asc">{type === 'expense' ? 'Category (A-Z)' : 'Source (A-Z)'}</SelectItem>
+                        <SelectItem value="category-asc">{sortCategoryLabel}</SelectItem>
                     </SelectContent>
                 </Select>
                 
