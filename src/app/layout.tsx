@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils';
 import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
 import { Header } from '@/components/header';
-import { AuthProvider } from '@/contexts/auth-context';
 
 export const metadata: Metadata = {
   title: 'Money Flow',
@@ -27,13 +26,11 @@ export default function RootLayout({
           'min-h-screen bg-background font-body antialiased dark'
         )}
       >
-        <AuthProvider>
-            <div className="relative flex min-h-screen flex-col">
-              <Header />
-              <main className="flex-1">{children}</main>
-            </div>
-            <Toaster />
-        </AuthProvider>
+        <div className="relative flex min-h-screen flex-col">
+          <Header />
+          <main className="flex-1">{children}</main>
+        </div>
+        <Toaster />
       </body>
     </html>
   );
