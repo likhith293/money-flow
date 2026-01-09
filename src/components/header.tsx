@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/icons";
-import { LayoutDashboard, ArrowUpRight, ArrowDownLeft, HandCoins, PiggyBank, ReceiptText, Landmark, Menu, Users } from "lucide-react";
+import { LayoutDashboard, ArrowUpRight, ArrowDownLeft, HandCoins, PiggyBank, ReceiptText, Landmark, Menu, Users, type LucideIcon, type LucideProps } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -13,15 +13,19 @@ import {
 } from "@/components/ui/sheet"
 import { Button } from "./ui/button";
 
+const withSHW = (Icon: LucideIcon) => (props: LucideProps) => (
+  <Icon suppressHydrationWarning {...props} />
+);
+
 const navigationItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/income", label: "Income", icon: ArrowUpRight },
-  { href: "/expenses", label: "Expenses", icon: ArrowDownLeft },
-  { href: "/staff", label: "Staff", icon: Users },
-  { href: "/lent", label: "Lent", icon: HandCoins },
-  { href: "/borrowed", label: "Borrowed", icon: Landmark },
-  { href: "/savings", label: "Savings", icon: PiggyBank },
-  { href: "/recurring", label: "Recurring", icon: ReceiptText },
+  { href: "/", label: "Dashboard", icon: withSHW(LayoutDashboard) },
+  { href: "/income", label: "Income", icon: withSHW(ArrowUpRight) },
+  { href: "/expenses", label: "Expenses", icon: withSHW(ArrowDownLeft) },
+  { href: "/staff", label: "Staff", icon: withSHW(Users) },
+  { href: "/lent", label: "Lent", icon: withSHW(HandCoins) },
+  { href: "/borrowed", label: "Borrowed", icon: withSHW(Landmark) },
+  { href: "/savings", label: "Savings", icon: withSHW(PiggyBank) },
+  { href: "/recurring", label: "Recurring", icon: withSHW(ReceiptText) },
 ];
 
 export function Header() {
@@ -64,7 +68,7 @@ export function Header() {
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
-                <Menu className="h-5 w-5" />
+                {withSHW(Menu)({ className: "h-5 w-5" })}
                 <span className="sr-only">Toggle Menu</span>
               </Button>
             </SheetTrigger>

@@ -1,4 +1,4 @@
-import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, type LucideIcon, type LucideProps } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Transaction } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
@@ -7,6 +7,10 @@ import { cn } from "@/lib/utils";
 interface RecentTransactionsProps {
     transactions: Transaction[];
 }
+
+const withSHW = (Icon: LucideIcon) => (props: LucideProps) => (
+  <Icon suppressHydrationWarning {...props} />
+);
 
 export default function RecentTransactions({ transactions }: RecentTransactionsProps) {
   if (transactions.length === 0) {
@@ -24,7 +28,9 @@ export default function RecentTransactions({ transactions }: RecentTransactionsP
             <AvatarFallback className={cn(
                 transaction.type === 'income' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500',
             )}>
-              {transaction.type === 'income' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownLeft className="h-4 w-4" />}
+              {transaction.type === 'income'
+                ? withSHW(ArrowUpRight)({ className: "h-4 w-4" })
+                : withSHW(ArrowDownLeft)({ className: "h-4 w-4" })}
             </AvatarFallback>
           </Avatar>
           <div className="ml-4 space-y-1">

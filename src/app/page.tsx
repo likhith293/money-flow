@@ -8,9 +8,13 @@ import {
 import { getTransactions, getSummary, getMonthlySummary } from "@/lib/data";
 import SummaryCard from "@/components/dashboard/summary-card";
 import RecentTransactions from "@/components/dashboard/recent-transactions";
-import { Scale, TrendingUp, TrendingDown, HandCoins, Landmark } from "lucide-react";
+import { Scale, TrendingUp, TrendingDown, HandCoins, Landmark, type LucideIcon, type LucideProps } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import MonthlySummaryChart from "@/components/dashboard/monthly-summary-chart";
+
+const withSHW = (Icon: LucideIcon) => (props: LucideProps) => (
+  <Icon suppressHydrationWarning {...props} />
+);
 
 export default async function DashboardPage() {
   const summary = await getSummary();
@@ -24,31 +28,31 @@ export default async function DashboardPage() {
         <SummaryCard 
           title="Balance" 
           amount={formatCurrency(summary.balance)} 
-          icon={<Scale className="h-4 w-4 text-muted-foreground" />} 
+          icon={withSHW(Scale)({ className: "h-4 w-4 text-muted-foreground" })} 
           description="Your current financial balance."
         />
         <SummaryCard 
           title="Total Income" 
           amount={formatCurrency(summary.totalIncome)} 
-          icon={<TrendingUp className="h-4 w-4 text-muted-foreground" />} 
+          icon={withSHW(TrendingUp)({ className: "h-4 w-4 text-muted-foreground" })} 
           description="Total income received."
         />
         <SummaryCard 
           title="Total Expenses" 
           amount={formatCurrency(summary.totalExpenses)} 
-          icon={<TrendingDown className="h-4 w-4 text-muted-foreground" />}
+          icon={withSHW(TrendingDown)({ className: "h-4 w-4 text-muted-foreground" })}
           description="Total expenses paid."
         />
          <SummaryCard 
           title="Total Lent" 
           amount={formatCurrency(summary.totalLent)} 
-          icon={<HandCoins className="h-4 w-4 text-muted-foreground" />}
+          icon={withSHW(HandCoins)({ className: "h-4 w-4 text-muted-foreground" })}
           description="Total money currently lent out."
         />
          <SummaryCard 
           title="Total Borrowed" 
           amount={formatCurrency(summary.totalBorrowed)} 
-          icon={<Landmark className="h-4 w-4 text-muted-foreground" />}
+          icon={withSHW(Landmark)({ className: "h-4 w-4 text-muted-foreground" })}
           description="Total money currently borrowed."
         />
       </div>
